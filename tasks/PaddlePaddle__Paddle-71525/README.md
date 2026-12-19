@@ -31,7 +31,7 @@ This directory converts Paddle PR #71525 into a SWE-Paddle community task candid
 - `instruction.md`: self-contained problem statement for the coding agent.
 - `solution/code.patch`: gold patch from the merged PR.
 - `tests/test.patch`: original test diff from the merged PR exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
+- `tests/test.sh`: runs a cross-file P2P regression followed by the target F2P tests.
 - `environment/README.md`: environment notes for reproduction.
 - `README.md`: task overview and verification entrypoint.
 
@@ -41,4 +41,14 @@ This directory converts Paddle PR #71525 into a SWE-Paddle community task candid
 bash tests/test.sh
 ```
 
-Expected behavior: applying `tests/test.patch` to `base_commit` should fail because the serialization and restoration behavior is unavailable; applying both `tests/test.patch` and `solution/code.patch` should pass the target tests.
+Run the tests from the Paddle source checkout root. The script runs the P2P regression before the F2P checks.
+
+- P2P regression in `test/sot/test_envs.py::TestPEP508LikeEnvironmentVariable::test_PEP508_like_env_get`.
+- F2P checks in `test/sot/test_info_collect.py` (the three original serialization and restoration tests).
+
+The F2P tests should fail on Base because serialization and restoration are unavailable.
+
+| Revision state | Existing behavior (P2P) | Target behavior (F2P) |
+| --- | ---: | ---: |
+| Base + `tests/test.patch` | PASS | FAIL |
+| Base + `tests/test.patch` + `solution/code.patch` | PASS | PASS |

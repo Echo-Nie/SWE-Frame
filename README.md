@@ -1,71 +1,106 @@
-<div align="center">
+<h1 align="center">SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development</h1>
 
-# SWE-Frame
+<p align="center">
+  <a href="https://echo-nie.github.io/swe-frame/"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-1769AA?style=flat&amp;logo=github&amp;logoColor=white"></a>
+  <a href="https://huggingface.co/datasets/yuxuanie/SWE-Frame"><img alt="🤗 Hugging Face dataset" src="https://img.shields.io/badge/Hugging%20Face-Dataset-FFD21E?style=flat&amp;logo=huggingface"></a>
+  <img alt="arXiv | Coming Soon" src="https://img.shields.io/badge/arXiv-Coming%20Soon-B31B1B?style=flat&amp;logo=arxiv&amp;logoColor=white">
+  <a href="https://github.com/PaddlePaddle/Paddle"><img alt="Framework | PaddlePaddle" src="https://img.shields.io/badge/Framework-PaddlePaddle-087F8C?style=flat&amp;logo=paddlepaddle&amp;logoColor=white"></a>
+</p>
 
-### Evaluating Coding Agents on Deep Learning Framework Engineering
+<p align="center">
+  Yuxuan&nbsp;Nie<sup>1*</sup>, Zhongkai&nbsp;Sun<sup>2*</sup>, Xujun&nbsp;Chen<sup>3</sup>, Wenfei&nbsp;Qi<sup>4</sup>, Chuan&nbsp;Tian<sup>3</sup>, Ziquan&nbsp;Wang<sup>6</sup>,<br>
+  Shun&nbsp;Liu<sup>3</sup>, Zheyu&nbsp;Zhang<sup>5</sup>, Guohao&nbsp;Yang<sup>7</sup>, Zhuoxin&nbsp;Liu<sup>2</sup>, Jun&nbsp;Zhang<sup>2</sup>, Rui&nbsp;Xie<sup>1†</sup>, Wei&nbsp;Ye<sup>1†</sup>, Shikun&nbsp;Zhang<sup>1†</sup>
+</p>
 
-**Real framework changes. Independent executable verification.**
+<p align="center">
+  <sup>1</sup>Peking University &nbsp;·&nbsp; <sup>2</sup>Baidu Inc. &nbsp;·&nbsp; <sup>3</sup>Independent &nbsp;·&nbsp; <sup>4</sup>University of Southern California<br>
+  <sup>5</sup>Beijing Institute of Technology &nbsp;·&nbsp; <sup>6</sup>Beihang University &nbsp;·&nbsp; <sup>7</sup>University of Texas at San Antonio
+</p>
 
-[![Language](https://img.shields.io/badge/Language-Python-3776AB?style=flat&logo=python&logoColor=white)](tasks/)
-[![Language](https://img.shields.io/badge/Language-C%2B%2B-00599C?style=flat&logo=cplusplus&logoColor=white)](tasks/)
-[![License](https://img.shields.io/badge/License-MIT-007EC6?style=flat)](LICENSE)
-[![Upstream](https://img.shields.io/badge/Upstream-PaddlePaddle%2Fcommunity-0096D6?style=flat)](https://github.com/PaddlePaddle/community)
+<p align="center"><sup>*</sup> Equal contribution. &nbsp; <sup>†</sup> Corresponding authors.</p>
 
-</div>
+<p align="center">
+  <a href="tasks/">Browse tasks</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#key-findings">Key findings</a> &nbsp;·&nbsp;
+  <a href="#leaderboard">Leaderboard</a> &nbsp;·&nbsp;
+  <a href="#acknowledgements">Acknowledgements</a>
+</p>
 
-> [!NOTE]
-> **Data provenance and maintenance.** The related task data were migrated from the official [PaddlePaddle/community](https://github.com/PaddlePaddle/community) repository **solely to make repository maintenance more convenient**. This repository organizes the final 77-task SWE-Frame release and its evaluation results. The migration does not change the original provenance, contributor attribution, or applicable licensing of the materials.
+## Overview
 
-## 🔎 Overview
+**SWE-Frame** tests coding agents on **77 real development tasks** from [PaddlePaddle](https://github.com/PaddlePaddle/Paddle). Each agent receives a developer request and a snapshot of the codebase at the original base commit. The evaluator applies the submitted patch and checks its behavior.
 
-**SWE-Frame** is an executable benchmark of **77 real-world engineering tasks** from [PaddlePaddle](https://github.com/PaddlePaddle/Paddle). It evaluates whether coding agents can implement framework changes that satisfy task-specific functional requirements while preserving existing behavior.
+A request to [support complex gradients for sparse tensors](tasks/PaddlePaddle__Paddle-68432/instruction.md) can require coordinated changes to Python APIs, native kernels, and automatic differentiation. Other tasks exercise graph execution, runtime state, and communication between processes.
 
-Deep learning frameworks connect public APIs to graph execution, automatic differentiation, native bindings, operators, kernels, and distributed runtime behavior. SWE-Frame brings these engineering requirements into repository-level patch evaluation: a successful submission must work in the corresponding historical codebase and pass independent executable checks.
+<p align="center">
+  <img src="assets/overview.png" width="100%" alt="A development request crosses Python APIs, bindings, C++ operators, CPU and CUDA kernels, gradients, and distributed execution. The evaluator checks target behavior, regressions, the build, and the runtime.">
+</p>
 
-## ✨ Highlights
+### Four Joint Resolution Criteria
 
-- **Framework engineering tasks.** Coverage includes API behavior, Python–C++ bindings, operators and kernels, CUDA-related implementation, autograd, graph/runtime behavior, and distributed execution.
-- **Executable qualification.** Tasks were constructed from a pool of more than 50,000 PaddlePaddle PRs. End-to-end oracle validation qualified 102 tasks; expert curation selected the final 77 to emphasize framework engineering breadth and substantive behavioral requirements.
-- **Task-specific acceptance.** Each task provides a base revision, a developer-facing instruction, a reference patch, a test patch, an executable test entry point, and environment notes.
-- **Controlled agent evaluation.** Eight models were evaluated on the same 77 tasks under a common agent scaffold and formal resource limits, with one submitted candidate per model–task pair.
+A task is resolved only when the candidate satisfies all four conditions.
 
-## 🧠 What does SWE-Frame measure?
+- **C1 · Requested behavior.** Frozen fail-to-pass (F2P) checks fail on the base revision and pass with the candidate.
+- **C2 · Regression protection.** Pass-to-pass (P2P) checks preserve existing behavior across both revisions.
+- **C3 · Build and load.** The evaluator independently rebuilds the patched source and loads the candidate runtime.
+- **C4 · Intended runtime.** Checks exercise the device, execution mode, or process configuration specified by the task.
 
-The evaluation unit is a complete engineering task: given the task instruction and the corresponding historical Paddle codebase, an agent submits a patch. Acceptance is determined by executable behavior rather than textual similarity to the reference implementation.
+<details>
+<summary><strong>Task selection and engineering dimensions</strong></summary>
 
-| Engineering dimension | Representative correctness requirements |
+From more than 50,000 upstream pull requests, 102 workflows passed end-to-end oracle validation. Domain reviewers selected 77 tasks for their framework-level requirements. These tasks form a curated benchmark and can span multiple dimensions.
+
+| Engineering dimension | What the checks exercise |
 | --- | --- |
-| 🐍 API and Python behavior | Argument handling, compatibility, serialization and public interface semantics |
-| 🔗 Bindings and native integration | Consistency between Python interfaces and native implementation |
-| 🧮 Operators and kernels | Shapes, dtypes, boundary cases and numerical behavior |
-| ↩️ Automatic differentiation | Gradient semantics and forward/backward consistency |
-| 🕸️ Graph and runtime | Tracing, graph execution, control flow and runtime state |
-| 🌐 Distributed systems | Process orchestration, roles, communication and failure handling |
+| Python APIs | Argument handling, compatibility, serialization, and public interface semantics |
+| Bindings and native integration | Agreement between Python interfaces and C++ implementations |
+| Operators and kernels | Shapes, dtypes, boundary cases, and numerical behavior |
+| Automatic differentiation | Gradient semantics and forward/backward consistency |
+| Graphs and runtimes | Tracing, graph execution, control flow, and runtime state |
+| Distributed systems | Process orchestration, roles, communication, and failure handling |
 
-These dimensions describe framework-specific requirements and may overlap within a task. They support analysis of where agents succeed, where tasks remain unresolved, and how model success sets complement one another.
+</details>
 
-## 📐 Dataset at a glance
+## Key Findings
 
-| Item | Value |
-| --- | --- |
-| Source repository | `PaddlePaddle/Paddle` |
-| Final tasks | **77** |
-| Evaluated models | **8** |
-| Model–task evaluations | **616** |
-| Primary metric | **pass@1** |
-| Outcomes | **PASS / FAIL / Invalid Response** |
-| Best single-model result | **50/77 (64.94%)** |
-| Union of eight success sets | **55/77 (71.43%)** |
-| Tasks unresolved by all eight models | **22** |
+Eight models made **616 attempts** under the same agent scaffold and resource limits, one attempt per model per task.
 
-The union is an outcome-aware coverage upper bound, not a deployed model selector. The final task set is curated for framework engineering; it is not a random sample of all PaddlePaddle PRs.
+- **Finding the files is only the first step.** Of 382 patches that touched every reference file, **149 (39.0%)** failed. Another 77 patches passed with only partial file overlap.
+- **Multiprocessing tasks differ sharply.** Agents solved **15/24 (62.50%)** DataLoader worker attempts and **0/56 (0.00%)** distributed attempts. On [pipeline synchronization](tasks/PaddlePaddle__Paddle-55890/instruction.md), all eight patches touched every reference file, yet seven missed the required communication counts.
+- **Rankings change with the runtime.** Claude Opus 5.5 moved from a tie for last on 32 standard CPU tasks to second on 45 specialized runtime tasks. MiMo V2.6 Flash moved from a tie for first to fifth.
+- **Task selection changes the headline score.** Keeping only the 32 standard CPU tasks raises pooled Pass@1 from **50.32% to 60.55%** (+10.22 percentage points before rounding).
+
+<a id="results"></a>
+
+## Leaderboard
+
+**310 PASS · 258 FAIL · 48 Invalid Response** across all attempts. Claude Opus 5 led with **50/77 (64.94%)**. At least one model solved 55 tasks (71.43%), leaving 22 unsolved. The union is a retrospective upper bound on what a selector could solve given all eight outcomes per task.
+
+<p align="center">
+  <a href="assets/leaderboard_table.png"><img src="assets/leaderboard_table.png" width="100%" alt="Table 4. Pass@1 for Claude Opus 5, DeepSeek V4.1 Flash, MiMo V2.6 Flash, Grok 4.6, Claude Opus 5.5, Kimi K3, GPT-5.6 Sol, and GLM 5.3 was 64.94%, 55.84%, 54.55%, 53.25%, 50.65%, 46.75%, 41.56%, and 35.06%, respectively."></a>
+</p>
+
+**Pass@1** is `PASS / 77` for each model, including invalid responses in the denominator. **Conditional pass rate** is `PASS / (PASS + FAIL)`. The table reports Wilson 95% confidence intervals for Pass@1.
+
+<details>
+<summary><strong>Explore the rankings by runtime</strong> · 32 standard CPU tasks vs. 45 specialized runtime tasks</summary>
+
+<p align="center">
+  <a href="assets/runtime_rank_shift.png"><img src="assets/runtime_rank_shift.png" width="100%" alt="Model Pass@1 across five runtime dimensions and ranks by runtime group. Claude Opus 5.5 moves from rank 7.5 to 2, while MiMo V2.6 Flash moves from 2 to 5."></a>
+</p>
+
+The heatmap shows Pass@1 within each task group. **Dist+W** combines distributed and DataLoader worker tasks. The chart on the right assigns tied models their average rank.
+
+</details>
 
 <a id="artifacts"></a>
 
-## 📦 Repository structure
+## Repository structure
 
 ```text
-SWE-FRAME/
+SWE-Frame/
+├── assets/                # README figures
 ├── tasks/                 # 77 task packages
 │   └── <task-directory>/
 │       ├── instruction.md
@@ -80,66 +115,43 @@ SWE-FRAME/
 └── README.md
 ```
 
-Each task package contains a developer-facing instruction, source PR and base-commit metadata, environment notes, a reference patch, and executable acceptance tests. Browse [`tasks/`](tasks/) and read the individual task documents for reproduction details. The root `.git/` directory stores local version-control metadata.
+Browse [`tasks/`](tasks/) for the developer instructions, source PRs, base commits, environment notes, reference patches, and executable acceptance tests. The root `.git/` directory stores local version-control metadata.
 
-**Visibility during generation.** The instruction and base-revision source form the agent input. Reference patches, evaluator tests, and provenance documents remain evaluator-side materials, even though they are distributed together in this research release.
+**Visibility during generation.** Give the agent only the instruction and the base-revision source snapshot. Keep reference patches, evaluator tests, and provenance documents separate from the agent workspace, even though the release distributes them together.
 
-<a id="quick-start"></a>
+## Quick start
 
-## 🚀 Quick start
-
-Clone the repository and list the task packages:
+Clone the repository, list the task packages, and select the [parameter-server launcher example](tasks/PaddlePaddle__Paddle-18687/).
 
 ```bash
-git clone https://github.com/Echo-Nie/SWE-FRAME.git
-cd SWE-FRAME
+git clone https://github.com/Echo-Nie/SWE-Frame.git
+cd SWE-Frame
 python -c "from pathlib import Path; tasks=sorted(p for p in Path('tasks').iterdir() if p.is_dir()); print(len(tasks)); print(tasks[0])"
+export TASK_DIR="$PWD/tasks/PaddlePaddle__Paddle-18687"
 ```
 
-Read a task's `instruction.md`, `README.md`, and `environment/README.md` before preparing its Paddle checkout. The base revision and environment requirements are task-specific. CPU execution is supported by many tasks; native compilation and GPU/CUDA requirements must be taken from the individual environment notes.
+Read the task's [instruction](tasks/PaddlePaddle__Paddle-18687/instruction.md), [base revision and metadata](tasks/PaddlePaddle__Paddle-18687/README.md), and [environment notes](tasks/PaddlePaddle__Paddle-18687/environment/README.md) before preparing Paddle. Many tasks support CPU execution. Check each task's notes for native compilation and GPU/CUDA requirements.
 
-### 🛠️ Evaluate a candidate patch
+### Evaluate a candidate patch
 
 1. Prepare an isolated Paddle checkout at the task's exact base commit.
-2. Prepare the dependencies and Paddle build/install required by its environment notes.
-3. Apply the evaluator's `tests/test.patch` and the submitted candidate patch.
-4. Rebuild and install the candidate implementation when native sources change; load Python changes from that same candidate checkout.
-5. From the Paddle checkout, execute the task package's test entry point:
+2. Install the dependencies and prepare the Paddle build specified in the environment notes.
+3. Apply `tests/test.patch` and the submitted candidate patch to the checkout. Keep `solution/code.patch` out of candidate evaluation.
+4. To reproduce the benchmark, rebuild and install Paddle from the patched checkout, then load Python changes from that same checkout. Never reuse native artifacts from a different base revision or candidate.
+5. From the **prepared Paddle checkout**, run the task entry point in the same shell.
 
 ```bash
-# Example: run from the prepared Paddle checkout.
-# Point this variable to the task package in your SWE-FRAME clone.
-TASK_DIR=/absolute/path/to/SWE-FRAME/tasks/PaddlePaddle__Paddle-18687
 bash "$TASK_DIR/tests/test.sh"
 ```
 
-The test script runs the task's tests; checkout, patch replay, build, installation, and runtime selection belong to the evaluator. Native artifacts must match the base revision and candidate sources. Do not apply `solution/code.patch` when evaluating a model candidate.
+The entry point runs the tests. The evaluator handles checkout, patch replay, build, installation, and runtime selection.
 
-### ✅ Validate the reference solution
+### Validate the reference solution
 
-Use a separate clean checkout. Apply `tests/test.patch` at the base revision to verify the target failure and applicable regression behavior; then apply `solution/code.patch`, perform the required build/install, and rerun the tests. **F2P** denotes target tests that change from failing to passing; **P2P** denotes applicable regression tests that remain passing.
+Use a separate clean checkout at the base revision. Apply `tests/test.patch` and verify that the target checks fail while regression checks pass. Then apply `solution/code.patch`, perform the required build and installation, and rerun the same entry point. Target checks should now pass (F2P) and regression checks should still pass (P2P).
 
-<a id="results"></a>
+## Acknowledgements
 
-## 📊 Results
+We thank our friends from the PaddlePaddle open-source community, Xujun Chen, Wenfei Qi, Chuan Tian, Ziquan Wang, Shun Liu, Zheyu Zhang, Guohao Yang, Zhuoxin Liu, and Jun Zhang. Their firsthand experience with framework development and their practical advice helped us turn real engineering tasks into an executable benchmark.
 
-The eight-model evaluation contains **310 PASS, 258 FAIL, and 48 Invalid Response** outcomes. The best single model solves **50 tasks**; the union solves **55**, while **22 tasks** remain unresolved by every evaluated model. Together, these results expose both persistent engineering challenges and complementary success sets.
-
-| Model | PASS | FAIL | Invalid Response | pass@1 |
-| --- | ---: | ---: | ---: | ---: |
-| Claude Opus 5 | 50 | 27 | 0 | 64.94% |
-| DeepSeek V4.1 Flash | 43 | 31 | 3 | 55.84% |
-| MiMo V2.6 Flash | 42 | 28 | 7 | 54.55% |
-| Grok 4.6 | 41 | 29 | 7 | 53.25% |
-| Claude Opus 5.5 | 39 | 33 | 5 | 50.65% |
-| Kimi K3 | 36 | 41 | 0 | 46.75% |
-| GPT-5.6 Sol | 32 | 43 | 2 | 41.56% |
-| GLM 5.3 | 27 | 26 | 24 | 35.06% |
-| **Total** | **310** | **258** | **48** | **50.32%** |
-
-For each model, `pass@1 = PASS / 77`; Invalid Response remains in the denominator. Conditional pass rate, when reported, is `PASS / (PASS + FAIL)`. The table preserves all three outcome classes. Results describe performance on this task set under the common evaluation configuration.
-
-## 📜 License and acknowledgments
-
-See [LICENSE](LICENSE) for the repository license. Paddle-derived code and patches retain their upstream licensing obligations; consult [PaddlePaddle's license](https://github.com/PaddlePaddle/Paddle/blob/develop/LICENSE) and the notices in individual files.
-
+We are especially grateful to our advisors, Rui Xie, Wei Ye, and Shikun Zhang, for their guidance and support throughout this work. Our discussions with them shaped the research questions, the design of SWE-Frame, and how we present our findings.

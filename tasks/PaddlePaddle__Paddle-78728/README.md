@@ -31,7 +31,7 @@ This directory converts Paddle PR #78728 into a SWE-Paddle community task candid
 - `instruction.md`: self-contained problem statement for the coding agent.
 - `solution/code.patch`: gold production patch from the merged PR.
 - `tests/test.patch`: exact original test diff from the merged PR.
-- `tests/test.sh`: minimal target test command.
+- `tests/test.sh`: runs a cross-file P2P regression followed by the target F2P tests.
 - `environment/README.md`: environment notes for reproduction.
 - `README.md`: task overview and verification entrypoint.
 
@@ -41,4 +41,14 @@ This directory converts Paddle PR #78728 into a SWE-Paddle community task candid
 bash tests/test.sh
 ```
 
-Applying `tests/test.patch` to `base_commit` should fail because the recompute-context API is unavailable. Applying both patches should make all 14 original PR tests pass.
+Run the tests from the Paddle source checkout root. The script runs the P2P regression before the F2P checks.
+
+- P2P regression in `test/legacy_test/test_recompute_with_tuple_input.py::TestPyLayer::test_tuple_input`.
+- F2P checks in `test/legacy_test/test_recompute_context.py` (all 14 original PR tests).
+
+F2P collection should fail on Base because the recompute-context API is unavailable.
+
+| Revision state | Existing behavior (P2P) | Target behavior (F2P) |
+| --- | ---: | ---: |
+| Base + `tests/test.patch` | PASS | FAIL |
+| Base + `tests/test.patch` + `solution/code.patch` | PASS | PASS |

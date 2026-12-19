@@ -16,9 +16,9 @@ This candidate is part of the SWE-Paddle community task set.
 
 1. Check out `PaddlePaddle/Paddle` at the base commit.
 2. Apply `tests/test.patch`.
-3. Run `bash tests/test.sh`; test collection should fail because the new public API is absent.
+3. Run `bash tests/test.sh` from the Paddle source checkout root. The tuple-input P2P test should pass, then F2P collection should fail because the new public API is absent.
 4. Apply `solution/code.patch`.
-5. Run `bash tests/test.sh` again; all original PR tests should pass.
+5. Run `bash tests/test.sh` again. The P2P regression and all 14 original F2P tests should pass.
 
 ## Minimal Test Command
 

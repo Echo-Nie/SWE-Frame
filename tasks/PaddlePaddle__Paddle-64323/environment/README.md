@@ -17,9 +17,9 @@ This candidate is part of the SWE-Paddle community task set.
 1. Check out `PaddlePaddle/Paddle` at the base commit.
 2. Apply `tests/test.patch`.
 3. Export `STRICT_MODE=1` and `MIN_GRAPH_SIZE=0`.
-4. Run `bash tests/test.sh`; the target behavior should fail before the fix.
+4. Run `bash tests/test.sh` from the Paddle source checkout root. The P2P environment guard check should pass, then the target F2P test should fail.
 5. Apply `solution/code.patch`.
-6. Run `bash tests/test.sh` again; the original PR test should pass.
+6. Run `bash tests/test.sh` again. Both the P2P regression and the F2P test should pass.
 
 ## Minimal Test Command
 
