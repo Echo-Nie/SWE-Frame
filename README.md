@@ -1,20 +1,21 @@
 <h1 align="center">SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development</h1>
 
 <p align="center">
-  <a href="https://echo-nie.github.io/swe-frame/"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-1769AA?style=flat&amp;logo=github&amp;logoColor=white"></a>
+  <a href="https://echo-nie.github.io/SWE-Frame/"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-1769AA?style=flat&amp;logo=github&amp;logoColor=white"></a>
   <a href="https://huggingface.co/datasets/yuxuanie/SWE-Frame"><img alt="🤗 Hugging Face dataset" src="https://img.shields.io/badge/Hugging%20Face-Dataset-FFD21E?style=flat&amp;logo=huggingface"></a>
   <img alt="arXiv | Coming Soon" src="https://img.shields.io/badge/arXiv-Coming%20Soon-B31B1B?style=flat&amp;logo=arxiv&amp;logoColor=white">
   <a href="https://github.com/PaddlePaddle/Paddle"><img alt="Framework | PaddlePaddle" src="https://img.shields.io/badge/Framework-PaddlePaddle-087F8C?style=flat&amp;logo=paddlepaddle&amp;logoColor=white"></a>
 </p>
 
 <p align="center">
-  Yuxuan&nbsp;Nie<sup>1*</sup>, Zhongkai&nbsp;Sun<sup>2*</sup>, Xujun&nbsp;Chen<sup>3</sup>, Wenfei&nbsp;Qi<sup>4</sup>, Chuan&nbsp;Tian<sup>3</sup>, Ziquan&nbsp;Wang<sup>6</sup>,<br>
-  Shun&nbsp;Liu<sup>3</sup>, Zheyu&nbsp;Zhang<sup>5</sup>, Guohao&nbsp;Yang<sup>7</sup>, Zhuoxin&nbsp;Liu<sup>2</sup>, Jun&nbsp;Zhang<sup>2</sup>, Rui&nbsp;Xie<sup>1†</sup>, Wei&nbsp;Ye<sup>1†</sup>, Shikun&nbsp;Zhang<sup>1†</sup>
+  Yuxuan&nbsp;Nie<sup>1*</sup>, Zhongkai&nbsp;Sun<sup>2*</sup>, Xujun&nbsp;Chen<sup>7</sup>, Wenfei&nbsp;Qi<sup>4</sup>, Chuan&nbsp;Tian<sup>7</sup>,<br>
+  Ziquan&nbsp;Wang<sup>3</sup>, Shun&nbsp;Liu<sup>7</sup>, Zheyu&nbsp;Zhang<sup>6</sup>, Guohao&nbsp;Yang<sup>8</sup>, Zhuoxin&nbsp;Liu<sup>2</sup>,<br>
+  Jun&nbsp;Zhang<sup>5</sup>, Rui&nbsp;Xie<sup>1†</sup>, Wei&nbsp;Ye<sup>1†</sup>, Shikun&nbsp;Zhang<sup>1†</sup>
 </p>
 
 <p align="center">
-  <sup>1</sup>Peking University &nbsp;·&nbsp; <sup>2</sup>Baidu Inc. &nbsp;·&nbsp; <sup>3</sup>Independent &nbsp;·&nbsp; <sup>4</sup>University of Southern California<br>
-  <sup>5</sup>Beijing Institute of Technology &nbsp;·&nbsp; <sup>6</sup>Beihang University &nbsp;·&nbsp; <sup>7</sup>University of Texas at San Antonio
+  <sup>1</sup>Peking University &nbsp;·&nbsp; <sup>2</sup>Baidu Inc. &nbsp;·&nbsp; <sup>3</sup>Beihang University &nbsp;·&nbsp; <sup>4</sup>University of Southern California<br>
+  <sup>5</sup>Beyond.AI &nbsp;·&nbsp; <sup>6</sup>Beijing Institute of Technology &nbsp;·&nbsp; <sup>7</sup>Independent &nbsp;·&nbsp; <sup>8</sup>University of Texas at San Antonio
 </p>
 
 <p align="center"><sup>*</sup> Equal contribution. &nbsp; <sup>†</sup> Corresponding authors.</p>
@@ -101,6 +102,7 @@ The heatmap shows Pass@1 within each task group. **Dist+W** combines distributed
 ```text
 SWE-Frame/
 ├── assets/                # README figures
+├── homepage/              # GitHub Pages site
 ├── tasks/                 # 77 task packages
 │   └── <task-directory>/
 │       ├── instruction.md

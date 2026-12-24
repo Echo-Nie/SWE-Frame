@@ -1,0 +1,21 @@
+Logo asset provenance (2026-10-11)
+
+Paddle pp: exact alpha-bounding-box crop of the supplied original assets/logo/paddle.png. The original blue pixels and aspect ratio are retained; only the PaddlePaddle wordmark is removed. The source raster is embedded with transparency in paddle-pp.pdf.
+
+GLM / Z.ai: official z.ai and chat.z.ai pages reference https://z-cdn.chatglm.cn/z-ai/static/logo.svg . glm.svg is the downloaded original. glm.pdf preserves the four original vector shapes, fills and strokes, with a tight page box. This is the official Z.ai brand mark used for the GLM row.
+
+Hugging Face: official brand page https://huggingface.co/brand . The downloaded source is hosted by Hugging Face in https://github.com/huggingface/hf-mcp-server/blob/main/hf-logo.svg (raw: https://raw.githubusercontent.com/huggingface/hf-mcp-server/main/hf-logo.svg). huggingface.pdf preserves all six original vector paths and fills, tightly cropped; the SVG's surrounding soft drop-shadow filter is omitted for crisp paper placement. The yellow/orange official brand colors are retained.
+
+Xiaomi / MiMo: the orange Xiaomi brand mark is sourced from Simple Icons using the official Xiaomi orange (#FF6900): https://cdn.simpleicons.org/xiaomi/FF6900 .
+
+arXiv: the red arXiv mark used by the Paper placeholder button is sourced from Simple Icons in arXiv red (#B31B1B): https://cdn.simpleicons.org/arxiv/B31B1B .
+
+Hugging Face: the Dataset button uses the full-color Hugging Face mark from Lobe Icons' static SVG package: https://unpkg.com/@lobehub/icons-static-svg@latest/icons/huggingface-color.svg . Lobe Icons is distributed under the MIT license; see LOBE-ICONS-LICENSE.txt.
+
+Grok: the model icon is sourced from Lobe Icons' static SVG package, matching the grok identifier used by the evaluated model in the manuscript. Source URL: https://unpkg.com/@lobehub/icons-static-svg@latest/icons/grok.svg . Lobe Icons is distributed under the MIT license; see LOBE-ICONS-LICENSE.txt.
+
+No logo has been AI-generated or redrawn.
+
+glm.svg SHA-256 07a45e8e35b0b631ed2c68cd1cb041f9721b1ceeb0bd0e34f1459b0304a741c7
+huggingface.svg SHA-256 53640716a5e856e7f00f5b8f444785de362cbe956f139ff7ffbaab647b67fe2a
+paddle-pp.png SHA-256 d5fe737fbb9b62c1751a08917053041381ab162cd270bc45daa2220dc5570d4a
