@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-python -m pytest test/legacy_test/test_broadcast_to_zero_dim_shape.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/swe_paddle/test_pr60808_cpu.py

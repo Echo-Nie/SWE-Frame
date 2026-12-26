@@ -3,7 +3,6 @@
 <p align="center">
   <a href="https://echo-nie.github.io/SWE-Frame/"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-1769AA?style=flat&amp;logo=github&amp;logoColor=white"></a>
   <a href="https://huggingface.co/datasets/yuxuanie/SWE-Frame"><img alt="🤗 Hugging Face dataset" src="https://img.shields.io/badge/Hugging%20Face-Dataset-FFD21E?style=flat&amp;logo=huggingface"></a>
-  <img alt="arXiv | Coming Soon" src="https://img.shields.io/badge/arXiv-Coming%20Soon-B31B1B?style=flat&amp;logo=arxiv&amp;logoColor=white">
   <a href="https://github.com/PaddlePaddle/Paddle"><img alt="Framework | PaddlePaddle" src="https://img.shields.io/badge/Framework-PaddlePaddle-087F8C?style=flat&amp;logo=paddlepaddle&amp;logoColor=white"></a>
 </p>
 
@@ -30,127 +29,81 @@
 
 ## Overview
 
-**SWE-Frame** tests coding agents on **77 real development tasks** from [PaddlePaddle](https://github.com/PaddlePaddle/Paddle). Each agent receives a developer request and a snapshot of the codebase at the original base commit. The evaluator applies the submitted patch and checks its behavior.
+SWE-Frame evaluates whether a coding agent can turn a framework development request into a patch that works in the required runtime. Each of the **53 tasks** pairs a Chinese instruction with the source tree at a specific PaddlePaddle commit. The evaluator holds back the reference patch and tests. Every task exposes a failure on the base revision and passes all checks with the reference implementation.
 
-A request to [support complex gradients for sparse tensors](tasks/PaddlePaddle__Paddle-68432/instruction.md) can require coordinated changes to Python APIs, native kernels, and automatic differentiation. Other tasks exercise graph execution, runtime state, and communication between processes.
+Across **424 attempts** by **8 models**, 386 produced valid submissions and **197 passed (46.46%)**. At least one model solved **39/53 tasks (73.58%)**.
 
-<p align="center">
-  <img src="assets/overview.png" width="100%" alt="A development request crosses Python APIs, bindings, C++ operators, CPU and CUDA kernels, gradients, and distributed execution. The evaluator checks target behavior, regressions, the build, and the runtime.">
-</p>
+![Framework contracts across APIs, runtime, and kernels](assets/overview.png)
 
-### Four Joint Resolution Criteria
+## Task coverage
 
-A task is resolved only when the candidate satisfies all four conditions.
+| Task numbers | Topic | Tasks | Share |
+| ---: | --- | ---: | ---: |
+| 1–14 | Graph Compiler & Runtime | 14 | 26.4% |
+| 15–22 | Tensor & NN APIs | 8 | 15.1% |
+| 23–29 | Compatibility & Bindings | 7 | 13.2% |
+| 30–34 | Native Operators & Kernels | 5 | 9.4% |
+| 35–40 | DataLoader & I/O | 6 | 11.3% |
+| 41–46 | Zero-Size Semantics | 6 | 11.3% |
+| 47–50 | Distributed & Launch | 4 | 7.5% |
+| 51–53 | Optimizers & Schedulers | 3 | 5.7% |
+| | **Total** | **53** | **100%** |
 
-- **C1 · Requested behavior.** Frozen fail-to-pass (F2P) checks fail on the base revision and pass with the candidate.
-- **C2 · Regression protection.** Pass-to-pass (P2P) checks preserve existing behavior across both revisions.
-- **C3 · Build and load.** The evaluator independently rebuilds the patched source and loads the candidate runtime.
-- **C4 · Intended runtime.** Checks exercise the device, execution mode, or process configuration specified by the task.
+The task numbers match Figure 4 and Table 11 in the paper and the row order of the [Hugging Face dataset](https://huggingface.co/datasets/yuxuanie/SWE-Frame). Source directories use the upstream pull request identifier.
 
-<details>
-<summary><strong>Task selection and engineering dimensions</strong></summary>
+## Key findings
 
-From more than 50,000 upstream pull requests, 102 workflows passed end-to-end oracle validation. Domain reviewers selected 77 tasks for their framework-level requirements. These tasks form a curated benchmark and can span multiple dimensions.
+- **File coverage and correctness differ.** Of the 237 submissions touching every reference file, 100 fail. Another 60 pass while changing only some or none of those files.
+- **Tool use diverges after the first edit.** Across 346 trajectories with an explicit edit, the difference in mean calls between unsuccessful and passing runs is +2.3 calls (task-clustered 95% CI [-12.9, 18.2]) before the edit and +28.4 calls (task-clustered 95% CI [9.1, 49.0]) after it.
+- **Runtime requirements affect rankings.** Between the 18 standard CPU tasks and the 35 specialized tasks, 7 of 8 models change rank (Spearman’s ρ = 0.424).
 
-| Engineering dimension | What the checks exercise |
-| --- | --- |
-| Python APIs | Argument handling, compatibility, serialization, and public interface semantics |
-| Bindings and native integration | Agreement between Python interfaces and C++ implementations |
-| Operators and kernels | Shapes, dtypes, boundary cases, and numerical behavior |
-| Automatic differentiation | Gradient semantics and forward/backward consistency |
-| Graphs and runtimes | Tracing, graph execution, control flow, and runtime state |
-| Distributed systems | Process orchestration, roles, communication, and failure handling |
-
-</details>
-
-## Key Findings
-
-Eight models made **616 attempts** under the same agent scaffold and resource limits, one attempt per model per task.
-
-- **Finding the files is only the first step.** Of 382 patches that touched every reference file, **149 (39.0%)** failed. Another 77 patches passed with only partial file overlap.
-- **Multiprocessing tasks differ sharply.** Agents solved **15/24 (62.50%)** DataLoader worker attempts and **0/56 (0.00%)** distributed attempts. On [pipeline synchronization](tasks/PaddlePaddle__Paddle-55890/instruction.md), all eight patches touched every reference file, yet seven missed the required communication counts.
-- **Rankings change with the runtime.** Claude Opus 5.5 moved from a tie for last on 32 standard CPU tasks to second on 45 specialized runtime tasks. MiMo V2.6 Flash moved from a tie for first to fifth.
-- **Task selection changes the headline score.** Keeping only the 32 standard CPU tasks raises pooled Pass@1 from **50.32% to 60.55%** (+10.22 percentage points before rounding).
-
-<a id="results"></a>
+![Pass rates for overlapping runtime requirements and ranks across disjoint task groups](assets/runtime_rank_shift.png)
 
 ## Leaderboard
 
-**310 PASS · 258 FAIL · 48 Invalid Response** across all attempts. Claude Opus 5 led with **50/77 (64.94%)**. At least one model solved 55 tasks (71.43%), leaving 22 unsolved. The union is a retrospective upper bound on what a selector could solve given all eight outcomes per task.
+| Rank | Model | Solved | Pass@1 | Wilson 95% CI (%) | Valid | Conditional Pass@1 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Claude Opus 5 | 34/53 | 64.15% | [50.69, 75.70] | 53/53 | 64.15% |
+| 2 | Claude Opus 5.5 | 29/53 | 54.72% | [41.45, 67.34] | 49/53 | 59.18% |
+| 3 | MiMo V2.6 Flash | 27/53 | 50.94% | [37.88, 63.88] | 48/53 | 56.25% |
+| 4 | DeepSeek V4.1 Flash | 25/53 | 47.17% | [34.38, 60.34] | 51/53 | 49.02% |
+| 5 | Grok 4.6 | 24/53 | 45.28% | [32.66, 58.55] | 47/53 | 51.06% |
+| 6 | Kimi K3 | 22/53 | 41.51% | [29.26, 54.91] | 53/53 | 41.51% |
+| 7 | GLM 5.3 | 18/53 | 33.96% | [22.69, 47.41] | 33/53 | 54.55% |
+| 7 | GPT-5.6 Sol | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
+| — | 8-Model Oracle | 39/53 | 73.58% | [60.42, 83.56] | 53/53 | 73.58% |
 
-<p align="center">
-  <a href="assets/leaderboard_table.png"><img src="assets/leaderboard_table.png" width="100%" alt="Table 4. Pass@1 for Claude Opus 5, DeepSeek V4.1 Flash, MiMo V2.6 Flash, Grok 4.6, Claude Opus 5.5, Kimi K3, GPT-5.6 Sol, and GLM 5.3 was 64.94%, 55.84%, 54.55%, 53.25%, 50.65%, 46.75%, 41.56%, and 35.06%, respectively."></a>
-</p>
-
-**Pass@1** is `PASS / 77` for each model, including invalid responses in the denominator. **Conditional pass rate** is `PASS / (PASS + FAIL)`. The table reports Wilson 95% confidence intervals for Pass@1.
-
-<details>
-<summary><strong>Explore the rankings by runtime</strong> · 32 standard CPU tasks vs. 45 specialized runtime tasks</summary>
-
-<p align="center">
-  <a href="assets/runtime_rank_shift.png"><img src="assets/runtime_rank_shift.png" width="100%" alt="Model Pass@1 across five runtime dimensions and ranks by runtime group. Claude Opus 5.5 moves from rank 7.5 to 2, while MiMo V2.6 Flash moves from 2 to 5."></a>
-</p>
-
-The heatmap shows Pass@1 within each task group. **Dist+W** combines distributed and DataLoader worker tasks. The chart on the right assigns tied models their average rank.
-
-</details>
-
-<a id="artifacts"></a>
-
-## Repository structure
-
-```text
-SWE-Frame/
-├── assets/                # README figures
-├── homepage/              # GitHub Pages site
-├── tasks/                 # 77 task packages
-│   └── <task-directory>/
-│       ├── instruction.md
-│       ├── proposal.md
-│       ├── README.md
-│       ├── environment/README.md
-│       ├── solution/code.patch
-│       └── tests/
-│           ├── test.patch
-│           └── test.sh
-├── LICENSE
-└── README.md
-```
-
-Browse [`tasks/`](tasks/) for the developer instructions, source PRs, base commits, environment notes, reference patches, and executable acceptance tests. The root `.git/` directory stores local version-control metadata.
-
-**Visibility during generation.** Give the agent only the instruction and the base-revision source snapshot. Keep reference patches, evaluator tests, and provenance documents separate from the agent workspace, even though the release distributes them together.
+Pass@1 uses all 53 tasks. Conditional Pass@1 uses valid submissions. The oracle counts a task once if any model solves it. It describes joint coverage across the same 8 models. All tasks have a valid submission from at least one model. [Download the table as an image](assets/leaderboard_table.png).
 
 ## Quick start
 
-Clone the repository, list the task packages, and select the [parameter-server launcher example](tasks/PaddlePaddle__Paddle-18687/).
+A task package contains `README.md` and `proposal.md` for provenance. Give the agent only `instruction.md` and a clean source snapshot at the pinned `base_commit`, without Git history. Keep `solution/code.patch`, `tests/test.patch`, `tests/test.sh`, and `environment/README.md` on the evaluator side. Run the reference, candidate, and unmodified base in separate checkouts. Use the same frozen checks for each.
+
+For [Task 1](tasks/PaddlePaddle__Paddle-50086/), prepare a fresh checkout and apply the reference implementation and tests.
 
 ```bash
 git clone https://github.com/Echo-Nie/SWE-Frame.git
-cd SWE-Frame
-python -c "from pathlib import Path; tasks=sorted(p for p in Path('tasks').iterdir() if p.is_dir()); print(len(tasks)); print(tasks[0])"
-export TASK_DIR="$PWD/tasks/PaddlePaddle__Paddle-18687"
+export TASK="$PWD/SWE-Frame/tasks/PaddlePaddle__Paddle-50086"
+cat "$TASK/instruction.md" "$TASK/environment/README.md"
+git clone https://github.com/PaddlePaddle/Paddle.git
+cd Paddle
+git switch --detach fe811625db37300f74064a52e80c130d7ae347ed
+git apply "$TASK/solution/code.patch"
+git apply "$TASK/tests/test.patch"
 ```
 
-Read the task's [instruction](tasks/PaddlePaddle__Paddle-18687/instruction.md), [base revision and metadata](tasks/PaddlePaddle__Paddle-18687/README.md), and [environment notes](tasks/PaddlePaddle__Paddle-18687/environment/README.md) before preparing Paddle. Many tasks support CPU execution. Check each task's notes for native compilation and GPU/CUDA requirements.
-
-### Evaluate a candidate patch
-
-1. Prepare an isolated Paddle checkout at the task's exact base commit.
-2. Install the dependencies and prepare the Paddle build specified in the environment notes.
-3. Apply `tests/test.patch` and the submitted candidate patch to the checkout. Keep `solution/code.patch` out of candidate evaluation.
-4. To reproduce the benchmark, rebuild and install Paddle from the patched checkout, then load Python changes from that same checkout. Never reuse native artifacts from a different base revision or candidate.
-5. From the **prepared Paddle checkout**, run the task entry point in the same shell.
+Build and install this checkout in the [Task 1 environment](tasks/PaddlePaddle__Paddle-50086/environment/README.md) before running the test. Confirm that the imported Paddle module comes from that build.
 
 ```bash
-bash "$TASK_DIR/tests/test.sh"
+python -c 'import paddle; print(paddle.__file__)'
+bash "$TASK/tests/test.sh"
 ```
 
-The entry point runs the tests. The evaluator handles checkout, patch replay, build, installation, and runtime selection.
+To evaluate a candidate, substitute its production changes for the reference patch in a fresh checkout. Restore any files targeted by the evaluation tests to their base state before installing the frozen tests. Follow each package’s environment instructions for its precise test entry point. A correct patch passes both the new checks and the regression tests.
 
-### Validate the reference solution
+## License
 
-Use a separate clean checkout at the base revision. Apply `tests/test.patch` and verify that the target checks fail while regression checks pass. Then apply `solution/code.patch`, perform the required build and installation, and rerun the same entry point. Target checks should now pass (F2P) and regression checks should still pass (P2P).
+PaddlePaddle code and material from [PaddlePaddle/community](https://github.com/PaddlePaddle/community/tree/master/swe-frame/tasks) retain their upstream terms, including Apache-2.0. The SWE-Frame benchmark and scripts are available under the MIT License.
 
 ## Acknowledgements
 

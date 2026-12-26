@@ -1,43 +1,8 @@
-# PaddlePaddle__Paddle-55890
+# Task 49 · 修复 VPP 与 sharding/DP overlap 同时开启时的梯度同步问题
 
-This directory converts Paddle PR #55890 into a SWE-Paddle community task candidate.
+- 主题 Distributed & Launch / Sync
+- 来源 [PaddlePaddle/Paddle #55890](https://github.com/PaddlePaddle/Paddle/pull/55890)
+- `base_commit` `42ab2c34b3dd76b54b547613e12393413350c285`
+- 合入日期 2023-08-02
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [55890](https://github.com/PaddlePaddle/Paddle/pull/55890) |
-| PR title | `[BugFix]Fix bug in vpp+ sharding/dp overlap` |
-| Base commit | `42ab2c34b3dd76b54b547613e12393413350c285` |
-| Merged at | `2023-08-02` |
-| Task type | `bug_fix` |
-| Resource | CPU |
-
-## Summary
-
-Fix incorrect gradient communication scheduling when virtual pipeline parallel is combined with sharding/data parallel overlap.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- It represents a real distributed-training scheduling bug involving pipeline stages, model chunks, and gradient accumulation.
-- The production scope is limited to one Python file while the behavioral distinction remains non-trivial.
-- Deterministic CPU-only tests can validate communication timing and chunk selection without launching distributed workers.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch from the merged PR.
-- `tests/test.patch`: test patch exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-- `README.md`: task overview and verification entrypoint.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should fail on the target behavior; applying both `tests/test.patch` and `solution/code.patch` should pass the target tests.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

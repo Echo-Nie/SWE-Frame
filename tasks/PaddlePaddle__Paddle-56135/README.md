@@ -1,45 +1,8 @@
-# PaddlePaddle__Paddle-56135
+# Task 34 · 修复 `static mode` 下 `paddle.bmm` 处理 `dynamic shape` 时的维度检查问题
 
-This directory converts Paddle PR #56135 into a SWE-Paddle community task candidate.
+- 主题 Native Operators & Kernels / Dense ops
+- 来源 [PaddlePaddle/Paddle #56135](https://github.com/PaddlePaddle/Paddle/pull/56135)
+- `base_commit` `4f2cf7fbcaca52bb9625dc6be944f552ea1d71d5`
+- 合入日期 2023-08-16
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [56135](https://github.com/PaddlePaddle/Paddle/pull/56135) |
-| PR title | `[BugFix] fix bmm op bugs in static mode with dynamic shape` |
-| Base commit | `4f2cf7fbcaca52bb9625dc6be944f552ea1d71d5` |
-| Merged at | `2023-08-16` |
-| Task type | `bug_fix` |
-| Resource | CPU |
-
-## Summary
-
-Fix `paddle.bmm` in static graph mode so that it does not incorrectly reject valid inputs or fail to infer the output shape when handling dynamic shapes with unknown dimensions.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- It covers both Python static-graph validation and C++ infermeta behavior.
-- It requires consistent handling of unknown dimensions across two framework layers.
-- It preserves known-shape execution and known-incompatible-shape validation.
-- The C++ verifier compiles the exact checked-out `BmmInferMeta` function in a lightweight native harness.
-- It avoids a full Paddle rebuild while still executing the changed C++ control flow.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch from the merged PR.
-- `tests/test.patch`: test patch exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-- `README.md`: task overview and verification entrypoint.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should fail on the Python static-graph and C++ infermeta dynamic-shape behavior; applying both `tests/test.patch` and `solution/code.patch` should pass the target tests.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

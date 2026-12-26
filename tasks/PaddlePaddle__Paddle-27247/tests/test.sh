@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-python -m pytest test/swe_paddle/test_pr27247_dataloader_spawn_pickle.py -q
+export CUDA_VISIBLE_DEVICES=""
+td=$(mktemp -d)
+cp python/paddle/fluid/tests/unittests/test_imperative_data_loader_process.py python/paddle/fluid/tests/unittests/test_multiprocess_dataloader_exception.py "$td/"
+cd "$td"
+python -m pytest -q test_imperative_data_loader_process.py test_multiprocess_dataloader_exception.py

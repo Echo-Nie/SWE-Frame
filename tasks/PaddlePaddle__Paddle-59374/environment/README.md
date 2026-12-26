@@ -1,32 +1,15 @@
-# Environment Notes
+# 运行环境 · Task 23
 
-SWE-Paddle task candidate for PaddlePaddle/Paddle PR #59374.
+- 基线提交 `4af8ecca447eba12cf57597d95935b0b5f4311b1`
+- Linux，Python 3.12，CPU
+- 使用相应 Paddle 修订版的构建依赖，安装 NumPy 与 pytest。
 
-## Expected Environment
+在独立的 Paddle 检出目录应用待测改动，再应用 `tests/test.patch`。使用该修订版支持的 CMake 工具链构建 Paddle。仅 Python 有变动时，可复用同一基线的原生库，并同步当前检出的 Python 代码。测试前检查 `paddle.__file__` 指向当前构建。
 
-- Repository: `PaddlePaddle/Paddle`
-- Base commit: `4af8ecca447eba12cf57597d95935b0b5f4311b1` (parent of #59374 merge `9fab1fe7`)
-- Gold endpoint: `9fab1fe754744eaaee8c829b89bbfc9ce230ab19`
-- Resource: CPU
-- GPU required: no (GPU dtype/place cases are optional if CUDA is available)
-- Patch type: **source build required** (C++ pybind + Python Tensor patch methods).
-- Paddle install: source checkout at `base_commit`, build/install so eager Tensor methods are available.
-
-## Run Order (Run / Test / Fix)
-
-1. Check out base commit and complete a source build/install.
-2. Apply `tests/test.patch`.
-3. Run `bash tests/test.sh`; `apply` / `apply_` cases should **fail / error** before the fix.
-4. Apply `solution/code.patch` and **rebuild** (pybind changes).
-5. Rerun `bash tests/test.sh`; target cases should **pass**.
-
-## Minimal Test Command
+`TASK` 为本任务包的绝对路径。在 Paddle 根目录执行以下命令。
 
 ```bash
-bash tests/test.sh
+set -e
+export CUDA_VISIBLE_DEVICES=""
+bash "$TASK/tests/test.sh"
 ```
-
-## Known Risks
-
-- `test_apply.py` 含静态 / PIR 错误路径与 dtype 遍历；无 CUDA 时 GPU 用例应自动 skip。
-- pybind 改动必须重新编译才能在 Python 侧生效。

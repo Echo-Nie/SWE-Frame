@@ -1,110 +1,165 @@
-diff --git a/test/swe_paddle/test_pr55890_vpp_overlap_schedule.py b/test/swe_paddle/test_pr55890_vpp_overlap_schedule.py
+diff --git a/test/swe_paddle/test_pr55890_cpu.py b/test/swe_paddle/test_pr55890_cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c8f4a970f9707317201ca92e789554b6e3e85055
 --- /dev/null
-+++ b/test/swe_paddle/test_pr55890_vpp_overlap_schedule.py
-@@ -0,0 +1,104 @@
-+import ast
-+import copy
++++ b/test/swe_paddle/test_pr55890_cpu.py
+@@ -0,0 +1,160 @@
++"""Real VPP construction, per-batch initialization, CPU backward and Gloo all-reduces."""
++import json
++import os
 +from pathlib import Path
++import subprocess
++import sys
++
++import pytest
 +
 +
-+TARGET = Path("python/paddle/distributed/fleet/meta_parallel/pipeline_parallel.py")
-+
-+
-+class _Buffer:
-+    def __init__(self):
-+        self.calls = 0
-+
-+    def comm_grads(self):
-+        self.calls += 1
-+
-+
-+class _State:
-+    pass
-+
-+
-+def _load_checkout_function():
-+    tree = ast.parse(TARGET.read_text(encoding="utf-8"), filename=str(TARGET))
-+    for node in ast.walk(tree):
-+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "_overlap_comm_grads":
-+            function = copy.deepcopy(node)
-+            function.decorator_list = []
-+            module = ast.Module(body=[function], type_ignores=[])
-+            ast.fix_missing_locations(module)
-+            namespace = {}
-+            exec(compile(module, str(TARGET), "exec"), namespace)
-+            return namespace["_overlap_comm_grads"]
-+    raise AssertionError("checkout does not define _overlap_comm_grads")
-+
-+
-+def _make_state(*, accumulate_steps, num_stages, num_model_chunks, virtual_pp_world_size, stage_id, backward_step_count):
-+    state = _State()
-+    state._comm_overlap = True
-+    state.accumulate_steps = accumulate_steps
-+    state.num_stages = num_stages
-+    state.num_model_chunks = num_model_chunks
-+    state._virtual_pp_world_size = virtual_pp_world_size
-+    state.stage_id = stage_id
-+    state._backward_step_count = backward_step_count
-+    state._chunk_2_comm_buffers = {0: [_Buffer()], 1: [_Buffer()]}
-+    return state
-+
-+
-+def _calls(state):
-+    return {chunk: buffers[0].calls for chunk, buffers in state._chunk_2_comm_buffers.items()}
-+
-+
-+def test_aligned_legacy_schedule_keeps_existing_chunk_selection():
-+    function = _load_checkout_function()
-+    state = _make_state(
-+        accumulate_steps=2,
-+        num_stages=2,
-+        num_model_chunks=2,
-+        virtual_pp_world_size=2,
-+        stage_id=0,
-+        backward_step_count=1,
++def schedule(hcg, steps):
++    import paddle
++    from paddle.distributed import fleet
++    from paddle.distributed.fleet.meta_parallel import LayerDesc, PipelineLayer
++    from paddle.distributed.fleet.meta_parallel.pipeline_parallel import (
++        PipelineParallelWithInterleave,
 +    )
++    from paddle.distributed.fleet.meta_parallel.pp_utils import p2p_communication
 +
-+    function(state)
-+
-+    assert state._backward_step_count == 2
-+    assert _calls(state) == {0: 0, 1: 1}
-+
-+
-+def test_overlap_communication_uses_pipeline_stage_cadence():
-+    function = _load_checkout_function()
-+    state = _make_state(
-+        accumulate_steps=4,
-+        num_stages=2,
-+        num_model_chunks=2,
-+        virtual_pp_world_size=2,
-+        stage_id=0,
-+        backward_step_count=1,
++    strategy = fleet.DistributedStrategy()
++    strategy.pipeline_configs = {'accumulate_steps': steps, 'micro_batch_size': 1}
++    strategy.hybrid_configs = {'pp_configs': {'dp_comm_overlap': True}}
++    # This vintage ParallelEnv initializes its device ordinal only for
++    # an explicit device type. Advertise cpu:0 for construction only,
++    # after the process group has already been initialized with Gloo.
++    os.environ["PADDLE_XCCL_BACKEND"] = "cpu"
++    layer = PipelineLayer(
++        [LayerDesc(paddle.nn.Linear, 2, 2) for _ in range(6)],
++        topology=hcg._topo, num_virtual_pipeline_stages=2, seg_method='layer:Linear'
 +    )
++    del os.environ["PADDLE_XCCL_BACKEND"]
++    # The pinned framework hardcodes device="gpu" when it requests a
++    # GradStorage. Keep its real allocator, gradient views and hooks.
++    from paddle.distributed.fleet.meta_parallel.pp_utils import utils
++    storage = utils.GradStorage
 +
-+    function(state)
++    def on_cpu(*args, **options):
++        options['device'] = 'cpu'
++        return storage(*args, **options)
 +
-+    assert _calls(state) == {0: 0, 1: 1}, (
-+        "The second backward step should communicate model chunk 1 according "
-+        "to the two-stage pipeline cadence, even when accumulate_steps is 4."
-+    )
++    try:
++        utils.GradStorage = on_cpu
++        pipe = PipelineParallelWithInterleave(layer, hcg, strategy)
++    finally:
++        utils.GradStorage = storage
++    assert pipe.num_stages == 3 and pipe.num_model_chunks == 2
++    assert pipe.accumulate_steps == steps
++
++    # Stop at the first inter-stage receive, after the real scheduler has
++    # initialized the batch. No saved counter or layer state is injected.
++    class TransportBoundary(Exception):
++        pass
++
++    def stop_at_transport(frame, event, arg):
++        if event == 'call' and frame.f_code is p2p_communication.recv_forward.__code__:
++            raise TransportBoundary
++
++    prior = sys.getprofile()
++    try:
++        sys.setprofile(stop_at_transport)
++        pipe.forward_backward_pipeline(iter(()), scaler=None)
++    except TransportBoundary:
++        pass
++    finally:
++        sys.setprofile(prior)
++
++    # Use local inputs at the stage boundary. The actual chunk forward,
++    # autograd hooks and fused buffer collective operations run unmodified.
++    buffers = {k: v[0] for k, v in pipe._chunk_2_comm_buffers.items()}
++    assert sorted(buffers) == [0, 1]
++    events = []
++    for step in range(steps * 2):
++        k = pipe._get_virtual_pp_rank(step, forward=False)
++        x = paddle.ones([1, 2], dtype='float32')
++        x.stop_gradient = False
++        loss = layer(x, chunk_id=k).sum()
++        pipe.input_tensors[k].append(x)
++        pipe.output_tensors[k].append(loss)
++        pipe.output_tensor_grads[k].append(
++            None if pipe.stage_id == 2 and k == 1 else paddle.ones_like(loss)
++        )
++        prior_tasks = {n: buf._task for n, buf in buffers.items()}
++        grad = pipe._backward_step_helper(step)
++        assert grad is not None
++        for n, buf in buffers.items():
++            if buf._task is not prior_tasks[n]:
++                assert buf._task is not None
++                events.append([step + 1, n])
++    pipe._sync_overlap_grads()
++    return pipe.stage_id, events
 +
 +
-+def test_nonzero_stage_flushes_first_chunk_at_model_chunk_boundary():
-+    function = _load_checkout_function()
-+    state = _make_state(
-+        accumulate_steps=8,
-+        num_stages=2,
-+        num_model_chunks=2,
-+        virtual_pp_world_size=2,
-+        stage_id=1,
-+        backward_step_count=3,
-+    )
++def rank_main(destination):
++    import paddle
++    import paddle.distributed as dist
++    from paddle.distributed.fleet.base.topology import CommunicateTopology, HybridCommunicateGroup
 +
-+    function(state)
++    assert not paddle.is_compiled_with_cuda()
++    paddle.set_device('cpu')
++    dist.init_parallel_env()
++    topology = CommunicateTopology(dims=[2, 3, 1, 1])
++    hcg = HybridCommunicateGroup(topology)
++    outcomes = []
++    for n in (3, 6, 12):
++        try:
++            outcomes.append(schedule(hcg, n))
++        except AssertionError:
++            # A premature collective may be rejected by the actual buffer
++            # before a handle exists. Fail the associated case independently.
++            import traceback
++            outcomes.append([hcg.get_stage_id(), traceback.format_exc()])
 +
-+    assert _calls(state) == {0: 1, 1: 0}, (
-+        "A nonzero pipeline stage should flush chunk 0 after all stage/chunk "
-+        "backward steps, independently of the micro-batch accumulation count."
-+    )
++    Path(destination).write_text(json.dumps(outcomes))
++    dist.barrier()
++
++
++@pytest.fixture(scope='module')
++def schedules(tmp_path_factory):
++    tmp = tmp_path_factory.mktemp('ranks')
++    addrs = [f'127.0.0.1:{28200+i}' for i in range(6)]
++    ranks = []
++    for rank in range(6):
++        env = dict(os.environ, PADDLE_DISTRI_BACKEND='gloo', GLOO_SOCKET_IFNAME='lo',
++                   PADDLE_TRAINER_ID=str(rank), PADDLE_TRAINERS_NUM='6',
++                   PADDLE_CURRENT_ENDPOINT=addrs[rank], PADDLE_TRAINER_ENDPOINTS=','.join(addrs),
++                   PADDLE_MASTER='127.0.0.1:28199', CUDA_VISIBLE_DEVICES='')
++        with (tmp/f'{rank}.log').open('w') as log:
++            ranks.append(subprocess.Popen([sys.executable, __file__, str(tmp/f'{rank}.json')],
++                                          env=env, stdout=log, stderr=subprocess.STDOUT))
++    try:
++        codes = [r.wait(timeout=120) for r in ranks]
++    finally:
++        for i, rank in enumerate(ranks):
++            if rank.returncode != 0:
++                print('rank', i, (tmp/f'{i}.log').read_text()[-2500:])
++    assert codes == [0]*6
++    return [json.loads((tmp/f'{i}.json').read_text()) for i in range(6)]
++
++
++def test_aligned_legacy_schedule(schedules):
++    for rank in schedules:
++        stage, events = rank[0]
++        assert events == [[3 + stage, 1], [6, 0]]
++
++
++def test_pipeline_cadence(schedules):
++    for rank in schedules:
++        stage, events = rank[1]
++        assert events == [[9 + stage, 1], [12, 0]]
++
++
++def test_nonzero_stage_final_flush(schedules):
++    assert {rank[2][0] for rank in schedules} == {0, 1, 2}
++    for rank in schedules:
++        stage, events = rank[2]
++        assert events == [[21 + stage, 1], [24, 0]]
++
++
++if __name__ == '__main__':
++    rank_main(sys.argv[1])

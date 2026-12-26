@@ -1,27 +1,15 @@
-# Environment Notes
+# 运行环境 · Task 10
 
-## 预期环境
+- 基线提交 `1b68a51dbdc6b4e93a0c8e28df74e8d881272501`
+- Linux，Python 3.11，CPU
+- 使用相应 Paddle 修订版的构建依赖，安装 NumPy 与 pytest。
 
-- 仓库：`PaddlePaddle/Paddle`
-- Base commit：`1b68a51dbdc6b4e93a0c8e28df74e8d881272501`
-- Python：3.11
-- 运行时：Paddle CPU wheel
-- GPU：不需要
-- CUDA：不需要
-- Torch：不需要
-- 源码编译：不需要
+在独立的 Paddle 检出目录应用待测改动，再应用 `tests/test.patch`。使用该修订版支持的 CMake 工具链构建 Paddle。仅 Python 有变动时，可复用同一基线的原生库，并同步当前检出的 Python 代码。测试前检查 `paddle.__file__` 指向当前构建。
 
-## 执行顺序
-
-1. 在 Base commit 上应用 `tests/test.patch`。
-2. 运行 `bash tests/test.sh`，修复前应失败。
-3. 应用 `solution/code.patch`。
-4. 再次运行 `bash tests/test.sh`，修复后应通过。
-
-## 最小测试命令
+`TASK` 为本任务包的绝对路径。在 Paddle 根目录执行以下命令。
 
 ```bash
-bash tests/test.sh
+set -e
+export CUDA_VISIBLE_DEVICES=""
+bash "$TASK/tests/test.sh"
 ```
-
-仓库根目录外的 `cross_PR62012.sh` 会自动设置 CPU、SOT 严格模式和源码覆盖路径，并保存完整日志。

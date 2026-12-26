@@ -1,45 +1,15 @@
-# Environment Notes
+# 运行环境 · Task 22
 
-This candidate is part of the SWE-Paddle community task set.
+- 基线提交 `14f2f9df49bd9bd7fd94eb9cdef850c581243784`
+- Linux，Python 3.12，CPU
+- 使用相应 Paddle 修订版的构建依赖，安装 NumPy 与 pytest。
 
-## Expected Environment
+在独立的 Paddle 检出目录应用待测改动，再应用 `tests/test.patch`。使用该修订版支持的 CMake 工具链构建 Paddle。仅 Python 有变动时，可复用同一基线的原生库，并同步当前检出的 Python 代码。测试前检查 `paddle.__file__` 指向当前构建。
 
-- Repository: `PaddlePaddle/Paddle`
-- Base commit: `14f2f9df49bd9bd7fd94eb9cdef850c581243784`
-- Resource: CPU
-- GPU required: no
-- Build path: Python-only checkout source with AST overlays for the target initializer functions; no Paddle source build is required.
-
-## Why GPU Is Not Required
-
-The benchmark executes the real Python bodies of the target initializer functions in a controlled namespace. Tensor mutation, random index generation, no-grad context behavior, and initializer calls are represented by deterministic doubles. CUDA kernels, GPU allocation, NCCL, and device synchronization are not used.
-
-A GPU-enabled machine is compatible with the task, but the benchmark itself is CPU-only.
-
-## Gold Patch Boundary
-
-`solution/code.patch` must contain only:
-
-- `python/paddle/nn/init.py`
-
-Do not include the original PR modification to:
-
-- `test/legacy_test/test_nn_init_function.py`
-
-The verifier checks the complete Gold changed-file scope separately and generates the final solution patch from Git objects using only the production path.
-
-## Run Order
-
-1. Check out `PaddlePaddle/Paddle` at the base commit.
-2. Apply `tests/test.patch`.
-3. Run `bash tests/test.sh`; the existing P2P should pass and the new initializer behaviors should fail.
-4. Apply `solution/code.patch`.
-5. Run `bash tests/test.sh` again; all target tests should pass after the Gold production patch.
-
-## Minimal Test Command
+`TASK` 为本任务包的绝对路径。在 Paddle 根目录执行以下命令。
 
 ```bash
-bash tests/test.sh
+set -e
+export CUDA_VISIBLE_DEVICES=""
+bash "$TASK/tests/test.sh"
 ```
-
-The verifier is responsible for deriving stable F2P and P2P node IDs from repeated runs.

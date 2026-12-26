@@ -1,51 +1,8 @@
-# PaddlePaddle__Paddle-73691
+# Task 43 · 修复 `paddle.nn.functional.conv1d/conv2d/conv3d` 对 0-size Tensor 的处理
 
-This directory converts Paddle PR #73691 into a SWE-Paddle community task candidate.
+- 主题 Zero-Size Semantics / Conv / pad
+- 来源 [PaddlePaddle/Paddle #73691](https://github.com/PaddlePaddle/Paddle/pull/73691)
+- `base_commit` `3efb8dbb51547f0235a402135c54ed83c2f12d61`
+- 合入日期 2025-07-01
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [73691](https://github.com/PaddlePaddle/Paddle/pull/73691) |
-| PR title | `[0-size Tensor No.159、161、163] Add 0-size Tensor support for conv1d` |
-| Base commit | `3efb8dbb51547f0235a402135c54ed83c2f12d61` |
-| Gold commit | `8fb677bc3c9678fb9ef31044f9ba624616a3ee06` |
-| Merged at | `2025-07-01` |
-| Task type | `bug_fix` |
-| Resource | CPU |
-| Scope | C++ Operator Kernel |
-
-## Summary
-
-Fix `paddle.nn.functional.conv1d`, `conv2d`, `conv3d` to correctly handle 0-size tensors in CPU/GPU/XPU kernels by adding early-return logic when input has 0 elements, and fixing InferMeta to correctly compute output shapes for 0-size inputs.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- It is derived from a merged Paddle bug-fix PR rather than a synthetic issue.
-- The target behavior is isolated to the C++ operator kernel level and requires rebuilding Paddle from source.
-- The failure is deterministic: the base revision fails when processing 0-size tensors due to missing early-return logic in conv kernels and incorrect InferMeta shape computation.
-- The task has clear regression coverage for existing non-zero-size behavior.
-- The task runs on CPU and does not require distributed execution, external services, or additional datasets.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold implementation patch (C++ kernel changes).
-- `tests/test.patch`: tests exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment and reproduction notes.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior:
-
-| Revision state | Existing behavior (P2P) | conv F2P |
-| --- | ---: | ---: |
-| Base + `tests/test.patch` | PASS | FAIL |
-| Base + `tests/test.patch` + `solution/code.patch` | PASS | PASS |
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

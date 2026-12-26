@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-python -m pytest test/swe_paddle/test_pr79310_sparse_initializer.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/legacy_test/test_nn_init_function.py::Test_kaiming_uniform_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_kaiming_normal_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_xavier_uniform_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_xavier_normal_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_uniform_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_normal_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_trunc_normal_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_constant_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_ones_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_zeros_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_eye_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_dirac_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_orthogonal_::test_dygraph test/legacy_test/test_nn_init_function.py::Test_sparse_

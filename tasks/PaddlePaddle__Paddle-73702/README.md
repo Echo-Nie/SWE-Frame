@@ -1,51 +1,8 @@
-# PaddlePaddle__Paddle-73702
+# Task 42 · 修复 `paddle.gather_nd` 对 0-size Tensor 的处理
 
-This directory converts Paddle PR #73702 into a SWE-Paddle community task candidate.
+- 主题 Zero-Size Semantics / Indexing
+- 来源 [PaddlePaddle/Paddle #73702](https://github.com/PaddlePaddle/Paddle/pull/73702)
+- `base_commit` `a311cbc2ea18cadd6cde71de661091c60fcd9ce5`
+- 合入日期 2025-07-04
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [73702](https://github.com/PaddlePaddle/Paddle/pull/73702) |
-| PR title | `[0-size Tensor Job2 No.16、85] Add 0-size Tensor support for paddle.gather_nd` |
-| Base commit | `a311cbc2ea18cadd6cde71de661091c60fcd9ce5` |
-| Gold commit | `8b69643bc063fb36e8be4d7df265a8b3082e32f5` |
-| Merged at | `2025-07-04` |
-| Task type | `bug_fix` |
-| Resource | CPU |
-| Scope | C++ Operator Kernel |
-
-## Summary
-
-Fix `paddle.gather_nd` to correctly handle 0-size tensors in CPU/GPU/XPU kernels by adding special handling when the last dimension of index is 0, using tile kernel to broadcast the input tensor.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- It is derived from a merged Paddle bug-fix PR rather than a synthetic issue.
-- The target behavior is isolated to the C++ operator kernel level and requires rebuilding Paddle from source.
-- The failure is deterministic: the base revision fails when processing 0-size index tensors due to missing special handling in gather_nd kernels.
-- The task has clear regression coverage for existing non-zero-size behavior.
-- The task runs on CPU and does not require distributed execution, external services, or additional datasets.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold implementation patch (C++ kernel changes).
-- `tests/test.patch`: tests exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment and reproduction notes.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior:
-
-| Revision state | Existing behavior (P2P) | gather_nd F2P |
-| --- | ---: | ---: |
-| Base + `tests/test.patch` | PASS | FAIL |
-| Base + `tests/test.patch` + `solution/code.patch` | PASS | PASS |
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

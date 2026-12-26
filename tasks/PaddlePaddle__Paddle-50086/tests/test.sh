@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-python -m pytest test/legacy_test/test_conditional_block_scope_lifecycle.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/swe_paddle/test_pr50086_cpu.py

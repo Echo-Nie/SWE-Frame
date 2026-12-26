@@ -1,37 +1,8 @@
-# PaddlePaddle__Paddle-59847
+# Task 30 · 新增 nn.FractionalMaxPool2d / nn.FractionalMaxPool3d API
 
-This directory converts Paddle PR #59847 into a SWE-Paddle community task candidate.
+- 主题 Native Operators & Kernels / Pooling
+- 来源 [PaddlePaddle/Paddle #59847](https://github.com/PaddlePaddle/Paddle/pull/59847)
+- `base_commit` `600fc2f0e758d28c85c738c57ade718bef6daec5`
+- 合入日期 2024-01-12T08:55:21Z
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [59847](https://github.com/PaddlePaddle/Paddle/pull/59847) |
-| PR title | 【Hackathon 5th No.38】为 Paddle 新增 FractionalMaxPool2d / FractionalMaxPool3d API -kernel |
-| Base commit | `600fc2f0e758d28c85c738c57ade718bef6daec5` |
-| Merged at | `2024-01-12T08:55:21Z` |
-| Hackathon | `5th` task `38` |
-| Task type | `feature_implementation` |
-| Resource | CPU + GPU |
-
-## Summary
-
-Add `nn.FractionalMaxPool2d` / `nn.FractionalMaxPool3d` APIs for Paddle, including forward/backward kernels (CPU + GPU), Python functional and layer wrappers, and `return_mask` support.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch from the merged PR.
-- `tests/test.patch`: test patch exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should fail on the target behavior; applying both `tests/test.patch` and `solution/code.patch` should pass the target tests.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

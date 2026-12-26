@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-python -m pytest test/swe_paddle/test_pr36684_elastic_scale.py -q
+export CUDA_VISIBLE_DEVICES=""
+td=$(mktemp -d)
+cp python/paddle/fluid/tests/unittests/test_fleet_elastic_init.py python/paddle/fluid/tests/unittests/test_fleet_elastic_manager.py "$td/"
+cd "$td"
+python -m pytest -q test_fleet_elastic_init.py test_fleet_elastic_manager.py
