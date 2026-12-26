@@ -1,4 +1,5 @@
 const table = document.getElementById('model-results');
+const tbody = table.querySelector('tbody');
 const metrics = document.querySelector('.metrics-toggle');
 
 function setMetricsExpanded(expanded) {
@@ -11,6 +12,35 @@ setMetricsExpanded(false);
 metrics.hidden = false;
 metrics.addEventListener('click', () => setMetricsExpanded(table.classList.contains('compact')));
 
+const headers = [...table.querySelectorAll('thead th')];
+headers.forEach((th, colIndex) => {
+  if (!th.dataset.sort) return;
+  th.tabIndex = 0;
+  const triggerSort = () => {
+    const currentDir = th.getAttribute('aria-sort');
+    const nextDir = currentDir === 'descending' ? 'ascending' : 'descending';
+    headers.forEach(h => {
+      if (h !== th && h.dataset.sort) h.removeAttribute('aria-sort');
+    });
+    th.setAttribute('aria-sort', nextDir);
+
+    const rows = [...tbody.querySelectorAll('tr')];
+    rows.sort((a, b) => {
+      const aVal = Number(a.children[colIndex].dataset.value ?? 0);
+      const bVal = Number(b.children[colIndex].dataset.value ?? 0);
+      return nextDir === 'descending' ? bVal - aVal : aVal - bVal;
+    });
+    rows.forEach(row => tbody.append(row));
+  };
+  th.addEventListener('click', triggerSort);
+  th.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      triggerSort();
+    }
+  });
+});
+
 const gallery = document.getElementById('additional-results');
 const toolbar = gallery.querySelector('.analysis-toolbar');
 const tablist = toolbar.querySelector('.analysis-tabs');
@@ -20,8 +50,9 @@ const stage = gallery.querySelector('.analysis-panels');
 const panels = [...stage.children];
 const viewer = document.querySelector('.figure-viewer');
 const fullImage = viewer.querySelector('img');
+const viewerCaption = viewer.querySelector('.viewer-caption');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const dwellTime = 4500;
+const dwellTime = 7000;
 const clock = toolbar.querySelector('.tab-progress').animate(
   [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
   { duration: dwellTime, easing: 'linear', fill: 'both' }
@@ -100,7 +131,7 @@ function displayPanel(index) {
     stage.style.height = '';
   } else {
     stage.style.height = from + 'px';
-    stage.getBoundingClientRect(); // Commit the starting height before setting the destination.
+    stage.getBoundingClientRect();
     stage.style.height = to + 'px';
   }
 }
@@ -219,8 +250,11 @@ for (const link of document.querySelectorAll('.benchmark-figures a, .result-plot
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     imageLink = link;
-    fullImage.alt = link.querySelector('img').alt;
+    const img = link.querySelector('img');
+    const figCaption = link.closest('figure')?.querySelector('figcaption');
+    fullImage.alt = img.alt;
     fullImage.src = link.href;
+    viewerCaption.innerHTML = figCaption ? figCaption.innerHTML : '';
     viewer.showModal();
     updatePlayback();
   });
@@ -230,7 +264,7 @@ viewer.addEventListener('click', (event) => {
   if (event.target === viewer) viewer.close();
 });
 viewer.addEventListener('close', () => {
-  imageLink.focus({ preventScroll: true });
+  imageLink?.focus({ preventScroll: true });
   updatePlayback();
 });
 
@@ -242,6 +276,9 @@ copyButton.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(citation.textContent);
     feedback.textContent = 'Copied!';
+    setTimeout(() => {
+      if (feedback.textContent === 'Copied!') feedback.textContent = '';
+    }, 2200);
   } catch {
     const range = document.createRange();
     range.selectNodeContents(citation);

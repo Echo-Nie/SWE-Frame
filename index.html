@@ -3,9 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SWE-Frame is an executable benchmark for coding agents in deep learning framework development.">
+  <meta name="description" content="53 Chinese-language tasks for coding agents working on PaddlePaddle.">
   <meta name="theme-color" content="#1769aa">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development">
+  <meta property="og:description" content="53 Chinese-language tasks for coding agents working on PaddlePaddle.">
+  <meta property="og:image" content="https://echo-nie.github.io/SWE-Frame/static/images/overview.png">
+  <meta name="twitter:card" content="summary_large_image">
   <title>SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231769aa'/%3E%3Cpath d='M16 23l16-8 16 8-16 8-16-8zm0 9l16 8 16-8M16 41l16 8 16-8' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="static/css/index.css">
   <script src="static/js/results.js" defer></script>
 </head>
@@ -48,13 +57,9 @@
           <span><sup>8</sup>University of Texas at San Antonio</span>
         </div>
       </div>
-      <p class="author-note"><sup>*</sup>Equal contribution &nbsp; <sup>†</sup>Corresponding author</p>
+      <p class="author-note"><sup>*</sup>Equal contribution &nbsp;&middot;&nbsp; <sup>†</sup>Corresponding author</p>
 
       <div class="resource-buttons" aria-label="Project resources">
-        <span class="button button-paper-placeholder" aria-disabled="true" title="Paper link coming soon">
-          <img class="resource-logo" src="static/images/logo-arxiv.svg" alt="" aria-hidden="true">
-          Paper
-        </span>
         <a class="button button-github" href="https://github.com/Echo-Nie/SWE-Frame" target="_blank" rel="noreferrer">
           <svg class="github-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .7a11.3 11.3 0 0 0-3.57 22c.57.1.77-.25.77-.55v-2.2c-3.16.69-3.82-1.34-3.82-1.34-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.52-.29-5.17-1.26-5.17-5.59 0-1.23.44-2.24 1.17-3.03-.12-.29-.51-1.44.11-2.99 0 0 .95-.3 3.11 1.16A10.8 10.8 0 0 1 12 6.03c.96 0 1.92.13 2.82.38 2.16-1.47 3.11-1.16 3.11-1.16.62 1.55.23 2.7.11 2.99.73.79 1.17 1.8 1.17 3.03 0 4.34-2.65 5.3-5.18 5.58.41.35.77 1.04.77 2.1v3.2c0 .3.2.66.78.55A11.3 11.3 0 0 0 12 .7Z"/></svg>
           GitHub Repo
@@ -65,7 +70,7 @@
         </a>
       </div>
 
-      <p class="tagline">An executable benchmark for coding agents on the infrastructure behind deep learning systems.</p>
+      <p class="tagline">53 Chinese-language tasks for coding agents working on PaddlePaddle.</p>
       <nav class="page-nav" aria-label="On this page">
         <a href="#abstract">Abstract</a>
         <a href="#benchmark">Framework</a>
@@ -82,22 +87,22 @@
         <h2>Abstract</h2>
       </div>
       <p class="abstract-text">
-        Existing repository-level benchmarks establish whether coding agents can repair software, but do not explicitly measure the <strong>executable correctness contracts</strong> of deep learning framework development, including Python API compatibility, native kernel dispatch, gradient semantics, and dynamic/static execution behavior. We present SWE-Frame, an executable benchmark derived from over 50,000 upstream PaddlePaddle pull requests. End-to-end qualification identifies 102 reproducible, executable development tasks, from which predefined human quality screening selects <strong>77 formal benchmark tasks</strong>. Each task connects a real engineering requirement to executable acceptance conditions spanning framework APIs, native implementations, numerical semantics, and runtime behavior. We evaluate eight models with a shared Claude Code-based scaffold and <strong>independent grading of actual workspace patches</strong>. Across 616 single-candidate evaluations, there are 310 PASS, 258 FAIL, and 48 Invalid Response outcomes; the strongest model reaches <strong>64.94% Pass@1</strong>. Task-level analysis identifies 42 tasks with heterogeneous single-run success profiles, revealing task-specific differences beyond aggregate rankings. An eight-model oracle covers 55 tasks (71.43%), five more than the leading individual model, with four-model portfolios already attaining the same coverage. Code-grounded cases further connect observed success patterns to safe deserialization, public API compatibility, and execution-mode semantics. SWE-Frame contributes an executable benchmark methodology and a task-grounded empirical view of framework-development correctness and agent performance.
+        A framework patch can produce the right tensor once and fail when the same graph runs again. How well do coding agents handle requirements that emerge only during execution? We introduce <strong>SWE-Frame</strong>, a benchmark of 53 PaddlePaddle tasks with Chinese instructions and tests that exercise the required runtime. Across 424 attempts, 8 models produce 197 passing patches (46.46%). The strongest solves 34 of 53 tasks (64.15%). Three patterns emerge. First, locating the right files is insufficient. Of 237 patches touching every reference file, 100 fail. Another 60 pass despite omitting at least one. Second, tool use diverges after the first edit, when unsuccessful runs average 28.4 additional calls. Third, rankings agree only modestly across standard CPU and specialized tasks (Spearman's ρ = 0.424), with seven of eight models changing rank. These results motivate agents that test their interpretation of a request under contrasting execution conditions.
       </p>
     </section>
 
-    <section class="section section-tint" id="benchmark">
+    <section class="section section-alt" id="benchmark">
       <div class="page-shell">
         <div class="section-heading centered">
           <h2>Framework development, end to end</h2>
-          <p>SWE-Frame evaluates whether an agent can turn a real development request into a patch that works in the intended framework build and runtime.</p>
+          <p>The tasks span 8 topics, from graph compilation and API compatibility to sparse kernels and distributed training. Each task has a pinned source revision and independent tests.</p>
         </div>
 
         <div class="stats" aria-label="Benchmark statistics">
-          <div class="stat"><strong>77</strong><span>Formal benchmark tasks</span></div>
-          <div class="stat"><strong>8 / 616</strong><span>Models / evaluations</span></div>
-          <div class="stat"><strong>310 / 258 / 48</strong><span>PASS / FAIL / Invalid</span></div>
-          <div class="stat"><strong>55 / 77</strong><span>Eight-model oracle coverage</span></div>
+          <div class="stat"><strong>53</strong><span>Chinese-language tasks</span></div>
+          <div class="stat"><strong>8 / 424</strong><span>Models / evaluations</span></div>
+          <div class="stat"><strong>197 / 189 / 38</strong><span>Pass / Unsuccessful / Invalid</span></div>
+          <div class="stat"><strong>39 / 53</strong><span>8-Model Oracle (73.58%)</span></div>
         </div>
 
         <div class="benchmark-figures">
@@ -116,7 +121,7 @@
     <section class="section page-shell" id="evaluation">
       <div class="section-heading centered">
         <h2>Patch generation and independent evaluation</h2>
-        <p>The submitted workspace diff—not the agent's explanation—is the implementation scored by <span class="nowrap">SWE-Frame.</span></p>
+        <p>Each candidate patch is applied to the pinned revision, built in isolation, and evaluated against the same frozen tests.</p>
       </div>
 
       <div class="protocol-grid">
@@ -138,11 +143,11 @@
       </div>
     </section>
 
-    <section class="section results-section" id="results">
+    <section class="section section-alt results-section" id="results">
       <div class="page-shell">
         <div class="section-heading centered">
           <h2>Results</h2>
-          <p>Eight models are evaluated on the same 77 tasks using a shared Claude Code-based scaffold and independent replay of the submitted workspace patches.</p>
+          <p>The 8 models solve 197 of 424 attempts (46.46%) under the same Claude Code scaffold. Between the 18 standard CPU tasks and the 35 specialized tasks, 7 of 8 models change rank (Spearman’s ρ = 0.424).</p>
         </div>
 
         <div class="leaderboard">
@@ -150,58 +155,125 @@
             <table id="model-results">
               <thead>
                 <tr>
-                  <th scope="col">Model</th><th scope="col" aria-sort="descending">Pass@1</th><th scope="col" class="interval">Wilson 95% CI (%)</th>
-                  <th scope="col">Pass</th><th scope="col">Fail</th><th scope="col">Invalid</th>
-                  <th scope="col">Valid rate</th><th scope="col">Invalid rate</th><th scope="col">Conditional pass</th>
+                  <th scope="col">Model</th>
+                  <th scope="col" data-sort="num" aria-sort="descending">Pass@1</th>
+                  <th scope="col" class="interval">Wilson 95% CI (%)</th>
+                  <th scope="col" data-sort="num">Pass</th>
+                  <th scope="col" data-sort="num">Valid</th>
+                  <th scope="col" data-sort="num">Conditional Pass@1</th>
+                  <th scope="col" data-sort="num">Unsuccessful</th>
+                  <th scope="col" data-sort="num">Invalid</th>
+                  <th scope="col" data-sort="num">Valid rate</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <th scope="row"><span class="model"><img src="static/images/logo-claude.png" alt=""><span>Claude Opus 5<small>Anthropic</small></span></span></th>
-                  <td class="score">64.94%</td><td class="interval">53.80–74.65</td><td>50</td><td>27</td><td>0</td>
-                  <td>100.00%</td><td>0.00%</td><td>64.94%</td>
-                </tr>
-                <tr>
-                  <th scope="row"><span class="model"><img src="static/images/logo-deepseek.png" alt=""><span>DeepSeek V4.1 Flash<small>DeepSeek</small></span></span></th>
-                  <td class="score">55.84%</td><td class="interval">44.74–66.39</td><td>43</td><td>31</td><td>3</td>
-                  <td>96.10%</td><td>3.90%</td><td>58.11%</td>
-                </tr>
-                <tr>
-                  <th scope="row"><span class="model"><img src="static/images/logo-xiaomi.png" alt=""><span>MiMo V2.6 Flash<small>Xiaomi</small></span></span></th>
-                  <td class="score">54.55%</td><td class="interval">43.47–65.19</td><td>42</td><td>28</td><td>7</td>
-                  <td>90.91%</td><td>9.09%</td><td>60.00%</td>
-                </tr>
-                <tr>
-                  <th scope="row"><span class="model"><img src="static/images/logo-grok.png" alt=""><span>Grok 4.6<small>SpaceXAI</small></span></span></th>
-                  <td class="score">53.25%</td><td class="interval">42.22–63.97</td><td>41</td><td>29</td><td>7</td>
-                  <td>90.91%</td><td>9.09%</td><td>58.57%</td>
+                  <td class="score" data-value="64.15">64.15%</td>
+                  <td class="interval">[50.69, 75.70]</td>
+                  <td data-value="34">34</td>
+                  <td data-value="53">53</td>
+                  <td data-value="64.15">64.15%</td>
+                  <td data-value="19">19</td>
+                  <td data-value="0">0</td>
+                  <td data-value="100.00">100.00%</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="model"><img src="static/images/logo-claude.png" alt=""><span>Claude Opus 5.5<small>Anthropic</small></span></span></th>
-                  <td class="score">50.65%</td><td class="interval">39.72–61.52</td><td>39</td><td>33</td><td>5</td>
-                  <td>93.51%</td><td>6.49%</td><td>54.17%</td>
+                  <td class="score" data-value="54.72">54.72%</td>
+                  <td class="interval">[41.45, 67.34]</td>
+                  <td data-value="29">29</td>
+                  <td data-value="49">49</td>
+                  <td data-value="59.18">59.18%</td>
+                  <td data-value="20">20</td>
+                  <td data-value="4">4</td>
+                  <td data-value="92.45">92.45%</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="model"><img src="static/images/logo-xiaomi.png" alt=""><span>MiMo V2.6 Flash<small>Xiaomi</small></span></span></th>
+                  <td class="score" data-value="50.94">50.94%</td>
+                  <td class="interval">[37.88, 63.88]</td>
+                  <td data-value="27">27</td>
+                  <td data-value="48">48</td>
+                  <td data-value="56.25">56.25%</td>
+                  <td data-value="21">21</td>
+                  <td data-value="5">5</td>
+                  <td data-value="90.57">90.57%</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="model"><img src="static/images/logo-deepseek.png" alt=""><span>DeepSeek V4.1 Flash<small>DeepSeek</small></span></span></th>
+                  <td class="score" data-value="47.17">47.17%</td>
+                  <td class="interval">[34.38, 60.34]</td>
+                  <td data-value="25">25</td>
+                  <td data-value="51">51</td>
+                  <td data-value="49.02">49.02%</td>
+                  <td data-value="26">26</td>
+                  <td data-value="2">2</td>
+                  <td data-value="96.23">96.23%</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="model"><img src="static/images/logo-grok.png" alt=""><span>Grok 4.6<small>SpaceXAI</small></span></span></th>
+                  <td class="score" data-value="45.28">45.28%</td>
+                  <td class="interval">[32.66, 58.55]</td>
+                  <td data-value="24">24</td>
+                  <td data-value="47">47</td>
+                  <td data-value="51.06">51.06%</td>
+                  <td data-value="23">23</td>
+                  <td data-value="6">6</td>
+                  <td data-value="88.68">88.68%</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="model"><img src="static/images/logo-kimi.png" alt=""><span>Kimi K3<small>Moonshot</small></span></span></th>
-                  <td class="score">46.75%</td><td class="interval">36.03–57.78</td><td>36</td><td>41</td><td>0</td>
-                  <td>100.00%</td><td>0.00%</td><td>46.75%</td>
-                </tr>
-                <tr>
-                  <th scope="row"><span class="model"><img src="static/images/logo-openai.png" alt=""><span>GPT-5.6 Sol<small>OpenAI</small></span></span></th>
-                  <td class="score">41.56%</td><td class="interval">31.21–52.71</td><td>32</td><td>43</td><td>2</td>
-                  <td>97.40%</td><td>2.60%</td><td>42.67%</td>
+                  <td class="score" data-value="41.51">41.51%</td>
+                  <td class="interval">[29.26, 54.91]</td>
+                  <td data-value="22">22</td>
+                  <td data-value="53">53</td>
+                  <td data-value="41.51">41.51%</td>
+                  <td data-value="31">31</td>
+                  <td data-value="0">0</td>
+                  <td data-value="100.00">100.00%</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="model"><img src="static/images/logo-glm.png" alt=""><span>GLM 5.3<small>Z.ai</small></span></span></th>
-                  <td class="score">35.06%</td><td class="interval">25.35–46.20</td><td>27</td><td>26</td><td>24</td>
-                  <td>68.83%</td><td>31.17%</td><td>50.94%</td>
+                  <td class="score" data-value="33.96">33.96%</td>
+                  <td class="interval">[22.69, 47.41]</td>
+                  <td data-value="18">18</td>
+                  <td data-value="33">33</td>
+                  <td data-value="54.55">54.55%</td>
+                  <td data-value="15">15</td>
+                  <td data-value="20">20</td>
+                  <td data-value="62.26">62.26%</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="model"><img src="static/images/logo-openai.png" alt=""><span>GPT-5.6 Sol<small>OpenAI</small></span></span></th>
+                  <td class="score" data-value="33.96">33.96%</td>
+                  <td class="interval">[22.69, 47.41]</td>
+                  <td data-value="18">18</td>
+                  <td data-value="52">52</td>
+                  <td data-value="34.62">34.62%</td>
+                  <td data-value="34">34</td>
+                  <td data-value="1">1</td>
+                  <td data-value="98.11">98.11%</td>
                 </tr>
               </tbody>
+              <tfoot>
+                <tr class="oracle-row">
+                  <th scope="row"><span class="model oracle-model"><span>8-Model Oracle<small>Union across models</small></span></span></th>
+                  <td class="score">73.58%</td>
+                  <td class="interval">[60.42, 83.56]</td>
+                  <td>39</td>
+                  <td>53</td>
+                  <td>73.58%</td>
+                  <td>14</td>
+                  <td>0</td>
+                  <td>100.00%</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
           <div class="table-footer">
             <button class="metrics-toggle" type="button" aria-controls="model-results" aria-expanded="false" hidden>Show all metrics</button>
-            <p>Pass@1 uses all 77 tasks. Conditional pass uses valid responses only.</p>
+            <p>Pass@1 uses all 53 tasks. Valid counts submitted patches. Conditional Pass@1 uses valid submissions. The oracle counts tasks solved by any model. Click a numeric header to sort.</p>
           </div>
         </div>
 
@@ -216,15 +288,15 @@
           </div>
           <div class="analysis-panels">
             <section id="analysis-comparisons" data-tab="Comparisons &amp; cost">
-              <h3>Paired comparisons and projected API cost</h3>
+              <h3>Paired comparisons and API cost</h3>
               <div class="result-plots">
                 <figure>
-                  <a href="static/images/results/fig_mcnemar_matrix.png" aria-label="View full-size figure: Pairwise McNemar tests"><img src="static/images/results/fig_mcnemar_matrix.png" width="1048" height="1350" loading="lazy" alt="Pairwise McNemar tests"></a>
-                  <figcaption><strong>Pairwise McNemar tests.</strong> Fourteen of 28 model pairs reach <i>p</i> &lt; 0.05. Seven remain significant after Benjamini–Hochberg correction.</figcaption>
+                  <a href="static/images/results/fig_mcnemar_matrix.png" aria-label="View full-size figure of Paired McNemar tests"><img src="static/images/results/fig_mcnemar_matrix.png" width="1284" height="1185" alt="Paired McNemar tests" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Paired McNemar tests.</strong> 10 of 28 pairs reach p &lt; 0.05. After Benjamini–Hochberg correction, 2 remain significant.</figcaption>
                 </figure>
                 <figure>
-                  <a href="static/images/results/fig_cost_pareto.png" aria-label="View full-size figure: Projected cost per resolved task"><img src="static/images/results/fig_cost_pareto.png" width="1133" height="1350" loading="lazy" alt="Projected cost per resolved task"></a>
-                  <figcaption><strong>Projected cost per resolved task.</strong> DeepSeek V4.1 Flash and Claude Opus 5 form the cost–accuracy frontier. GPT-5.6 Sol costs 111.1× as much per resolution as DeepSeek.</figcaption>
+                  <a href="static/images/results/fig_cost_pareto.png" aria-label="View full-size figure of Cost per solved task"><img src="static/images/results/fig_cost_pareto.png" width="1378" height="1185" alt="Cost per solved task" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Cost per solved task.</strong> MiMo V2.6 Flash → Claude Opus 5.5 → Claude Opus 5 form the frontier. Opus 5 solves 7 more tasks than MiMo at 54.5 times the cost per solve. GPT-5.6 Sol is an upper bound without cache discounts.</figcaption>
                 </figure>
               </div>
             </section>
@@ -232,12 +304,12 @@
               <h3>Failure analysis</h3>
               <div class="result-plots">
                 <figure>
-                  <a href="static/images/results/fig_fail_stage.png" aria-label="View full-size figure: Execution stage"><img src="static/images/results/fig_fail_stage.png" width="1203" height="1350" loading="lazy" alt="Execution stage"></a>
-                  <figcaption><strong>Execution stage.</strong> Of 382 candidates that touched every reference file, 149 failed. Target tests failed for 102 of those candidates.</figcaption>
+                  <a href="static/images/results/fig_fail_stage.png" aria-label="View full-size figure of Execution stage"><img src="static/images/results/fig_fail_stage.png" width="1289" height="1008" alt="Execution stage" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Execution stage.</strong> Of 189 unsuccessful submissions, 172 fail tests. Among 237 submissions covering all reference paths, 100 fail.</figcaption>
                 </figure>
                 <figure>
-                  <a href="static/images/results/fig_fail_contract.png" aria-label="View full-size figure: Framework contracts"><img src="static/images/results/fig_fail_contract.png" width="1128" height="1350" loading="lazy" alt="Framework contracts"></a>
-                  <figcaption><strong>Framework contracts.</strong> Test diagnostics support 105 of the 149 diagnoses. For the remaining 44, only the contract in scope could be identified.</figcaption>
+                  <a href="static/images/results/fig_fail_contract.png" aria-label="View full-size figure of Full-coverage failures by topic"><img src="static/images/results/fig_fail_contract.png" width="1351" height="1008" alt="Full-coverage failures by topic" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Full-coverage failures by topic.</strong> 94 failures occur in tests and 6 at other stages. Tensor and NN APIs account for the largest group (34).</figcaption>
                 </figure>
               </div>
             </section>
@@ -245,12 +317,12 @@
               <h3>Tool use before and after editing</h3>
               <div class="result-plots">
                 <figure>
-                  <a href="static/images/results/fig_traj_pre_edit.png" aria-label="View full-size figure: Before the first edit"><img src="static/images/results/fig_traj_pre_edit.png" width="1298" height="1350" loading="lazy" alt="Before the first edit"></a>
-                  <figcaption><strong>Before the first edit.</strong> Across 568 scoreable runs, passing candidates averaged 57.73 tool calls before editing and failing candidates averaged 55.99.</figcaption>
+                  <a href="static/images/results/fig_traj_pre_edit.png" aria-label="View full-size figure of Before the first edit"><img src="static/images/results/fig_traj_pre_edit.png" width="1320" height="778" alt="Before the first edit" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Before the first edit.</strong> Across 346 trajectories with an explicit edit, the distributions overlap. Passing runs average 64.5 calls and unsuccessful runs 66.7. The mean difference is +2.3 calls (task-clustered 95% CI [-12.9, 18.2]).</figcaption>
                 </figure>
                 <figure>
-                  <a href="static/images/results/fig_traj_post_edit.png" aria-label="View full-size figure: After the first edit"><img src="static/images/results/fig_traj_post_edit.png" width="1298" height="1350" loading="lazy" alt="After the first edit"></a>
-                  <figcaption><strong>After the first edit.</strong> Passing candidates averaged 47.94 calls after editing and failing candidates averaged 61.28. The task-clustered 95% interval for the difference spans −1.77 to 28.70 calls.</figcaption>
+                  <a href="static/images/results/fig_traj_post_edit.png" aria-label="View full-size figure of After the first edit"><img src="static/images/results/fig_traj_post_edit.png" width="1341" height="778" alt="After the first edit" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>After the first edit.</strong> Passing runs average 54.7 calls and unsuccessful runs 83.0. The mean difference is +28.4 calls (task-clustered 95% CI [9.1, 49.0]).</figcaption>
                 </figure>
               </div>
             </section>
@@ -258,12 +330,12 @@
               <h3>Task freshness and patch similarity</h3>
               <div class="result-plots">
                 <figure>
-                  <a href="static/images/results/fig_pr_merge_dates.png" aria-label="View full-size figure: Upstream merge dates"><img src="static/images/results/fig_pr_merge_dates.png" width="1350" height="1184" loading="lazy" alt="Upstream merge dates"></a>
-                  <figcaption><strong>Upstream merge dates.</strong> Thirty-nine tasks merged in the second half of 2025 or in 2026. On the 20 tasks merged in 2026, mean Pass@1 was 37.5%.</figcaption>
+                  <a href="static/images/results/fig_pr_merge_dates.png" aria-label="View full-size figure of Upstream merge dates"><img src="static/images/results/fig_pr_merge_dates.png" width="1346" height="976" alt="Upstream merge dates" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Upstream merge dates.</strong> 21 tasks merged from the second half of 2025 onward. Pass@1 on the 11 tasks merged in 2026 is 52.3%.</figcaption>
                 </figure>
                 <figure>
-                  <a href="static/images/results/fig_patch_similarity.png" aria-label="View full-size figure: Similarity to the upstream patch"><img src="static/images/results/fig_patch_similarity.png" width="1350" height="1174" loading="lazy" alt="Similarity to the upstream patch"></a>
-                  <figcaption><strong>Similarity to the upstream patch.</strong> Across 305 measurable passing patches, median similarity was 0.208 for line Jaccard, 0.333 for sequence ratio, and 0.568 for token Jaccard.</figcaption>
+                  <a href="static/images/results/fig_patch_similarity.png" aria-label="View full-size figure of Similarity to the reference"><img src="static/images/results/fig_patch_similarity.png" width="1367" height="976" alt="Similarity to the reference" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Similarity to the reference.</strong> Across 197 passing patches, median line Jaccard is 0.194, token Jaccard is 0.489, and sequence similarity is 0.298.</figcaption>
                 </figure>
               </div>
             </section>
@@ -271,12 +343,12 @@
               <h3>Component co-changes and reference-patch scope</h3>
               <div class="result-plots">
                 <figure>
-                  <a href="static/images/results/fig02_component_cochange.png" aria-label="View full-size figure: Component co-changes"><img src="static/images/results/fig02_component_cochange.png" width="1500" height="1235" loading="lazy" alt="Component co-changes"></a>
-                  <figcaption><strong>Component co-changes.</strong> The diagonal counts tasks per component. The lower triangle counts tasks shared by each pair. Seven tasks touch both Python API and kernel code.</figcaption>
+                  <a href="static/images/results/fig02_component_cochange.png" aria-label="View full-size figure of Component co-changes"><img src="static/images/results/fig02_component_cochange.png" width="1409" height="1065" alt="Component co-changes" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Component co-changes.</strong> 18 tasks span multiple components. Diagonal cells count tasks in each component. Off-diagonal cells count tasks shared by each pair. <a href="static/images/results/fig01_component_coverage.png">Component totals</a></figcaption>
                 </figure>
                 <figure>
-                  <a href="static/images/results/fig03_patch_scope.png" aria-label="View full-size figure: Reference patch size"><img src="static/images/results/fig03_patch_scope.png" width="1500" height="1235" loading="lazy" alt="Reference patch size"></a>
-                  <figcaption><strong>Reference patch size.</strong> Files and changed lines share a logarithmic scale. The median reference patch changes three files and 82 lines.</figcaption>
+                  <a href="static/images/results/fig03_patch_scope.png" aria-label="View full-size figure of Reference patch size"><img src="static/images/results/fig03_patch_scope.png" width="1409" height="1065" alt="Reference patch size" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Reference patch size.</strong> The median change spans 3 files and 110 lines. Pass@1 is 65.9% for the smallest patches and 31.2% for the largest.</figcaption>
                 </figure>
               </div>
             </section>
@@ -318,12 +390,13 @@
 
   <footer class="page-footer page-shell">
     <span>SWE-Frame</span>
-    <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    <a href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>
   </footer>
 
   <dialog class="figure-viewer" aria-label="Full-size figure">
-    <button type="button" aria-label="Close figure" autofocus>×</button>
+    <button type="button" aria-label="Close figure" autofocus>&times;</button>
     <img alt="">
+    <p class="viewer-caption"></p>
   </dialog>
 </body>
 </html>
