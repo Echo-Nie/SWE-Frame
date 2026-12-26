@@ -1,32 +1,16 @@
-# Environment Notes
+# 运行环境 · Task 5
 
-SWE-Paddle task candidate for PaddlePaddle/Paddle PR #57741.
+- 基线提交 `f984ed1a56960aeee0059c67b965406984565356`
+- Linux，Python 3.11，CPU
+- 使用相应 Paddle 修订版的构建依赖，安装 NumPy 与 pytest。
 
-## Expected Environment
+在独立的 Paddle 检出目录应用待测改动，再应用 `tests/test.patch`。使用该修订版支持的 CMake 工具链构建 Paddle。仅 Python 有变动时，可复用同一基线的原生库，并同步当前检出的 Python 代码。测试前检查 `paddle.__file__` 指向当前构建。
 
-- Repository: `PaddlePaddle/Paddle`
-- Base commit: `f984ed1a56960aeee0059c67b965406984565356` (parent of #57741 merge `4288e25e`)
-- Gold endpoint: `4288e25e07895e2fd9985b7a2ec94baedac39159`
-- Resource: CPU
-- GPU required: no (CPU static-graph PIR memcpy translation is the F2P gate; GPU dy2static cases optional if CUDA is available)
-- Patch type: **source build required**. Production changes include PIR op YAML, compat, and `pd_op_to_kernel_pass` C++.
-- Paddle install: source checkout at `base_commit`, build/install so PIR dy2static paths are available.
-
-## Run Order (Run / Test / Fix)
-
-1. Check out `PaddlePaddle/Paddle` at the base commit and complete a source build/install.
-2. Apply `tests/test.patch`.
-3. Run `bash tests/test.sh`. P2P CPU dy2static case should pass; F2P static PIR memcpy translation should **fail / error** before the fix.
-4. Apply `solution/code.patch` and **rebuild** (YAML / C++ / pass changes).
-5. Run `bash tests/test.sh` again; all target cases should **pass**.
-
-## Minimal Test Command
+`TASK` 为本任务包的绝对路径。在 Paddle 根目录执行以下命令。
 
 ```bash
-bash tests/test.sh
+set -e
+export FLAGS_enable_new_ir_in_executor=1
+export CUDA_VISIBLE_DEVICES=""
+bash "$TASK/tests/test.sh"
 ```
-
-## Known Risks
-
-- Historical PIR stack requires era-matched source build; newer trees may not apply patches cleanly.
-- GPU memcpy cases need a CUDA build; CPU-only environments should rely on the CPU test file.

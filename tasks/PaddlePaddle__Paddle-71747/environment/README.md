@@ -1,28 +1,16 @@
-# Environment Notes
+# 运行环境 · Task 12
 
-This candidate is part of the SWE-Paddle community task set.
+- 基线提交 `243bad9d6a79d843b4db400c9f935a6d19ed48d0`
+- Linux，Python 3.11，CPU
+- 使用相应 Paddle 修订版的构建依赖，安装 NumPy 与 pytest。
 
-## Expected Environment
+在独立的 Paddle 检出目录应用待测改动，再应用 `tests/test.patch`。使用该修订版支持的 CMake 工具链构建 Paddle。仅 Python 有变动时，可复用同一基线的原生库，并同步当前检出的 Python 代码。测试前检查 `paddle.__file__` 指向当前构建。
 
-- Repository: `PaddlePaddle/Paddle`
-- Base commit: `243bad9d6a79d843b4db400c9f935a6d19ed48d0`
-- Resource: CPU
-- GPU required: no
-- Build path: use a compatible Paddle 3.0 CPU installation with Python 3.11, load the checkout's pure-Python SOT package, and export `STRICT_MODE=1` and `MIN_GRAPH_SIZE=0` as in Paddle's SOT CI.
-
-## Run Order
-
-1. Check out `PaddlePaddle/Paddle` at the base commit.
-2. Apply `tests/test.patch`.
-3. Export `STRICT_MODE=1` and `MIN_GRAPH_SIZE=0`.
-4. Run `bash tests/test.sh`; the target behavior should fail before the fix.
-5. Apply `solution/code.patch`.
-6. Run `bash tests/test.sh` again; the target behavior should pass after the gold patch.
-
-## Minimal Test Command
+`TASK` 为本任务包的绝对路径。在 Paddle 根目录执行以下命令。
 
 ```bash
-bash tests/test.sh
+set -e
+export STRICT_MODE=1 MIN_GRAPH_SIZE=0
+export CUDA_VISIBLE_DEVICES=""
+bash "$TASK/tests/test.sh"
 ```
-
-The verifier is responsible for deriving stable F2P and P2P node IDs from repeated runs.

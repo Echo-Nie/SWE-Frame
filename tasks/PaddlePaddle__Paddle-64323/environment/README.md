@@ -1,30 +1,16 @@
-# Environment Notes
+# 运行环境 · Task 11
 
-This candidate is part of the SWE-Paddle community task set.
+- 基线提交 `34577c4c9a14a808fd6abec145f796b30ec93c60`
+- Linux，Python 3.11，CPU
+- 使用相应 Paddle 修订版的构建依赖，安装 NumPy 与 pytest。
 
-## Expected Environment
+在独立的 Paddle 检出目录应用待测改动，再应用 `tests/test.patch`。使用该修订版支持的 CMake 工具链构建 Paddle。仅 Python 有变动时，可复用同一基线的原生库，并同步当前检出的 Python 代码。测试前检查 `paddle.__file__` 指向当前构建。
 
-- Repository: `PaddlePaddle/Paddle`
-- Base commit: `34577c4c9a14a808fd6abec145f796b30ec93c60`
-- Resource: CPU
-- GPU required: no
-- Torch required: no
-- CUDA required: no
-- Build path: use a compatible Paddle 3.0 CPU installation and load the checkout's pure-Python SOT package.
-
-## Run Order
-
-1. Check out `PaddlePaddle/Paddle` at the base commit.
-2. Apply `tests/test.patch`.
-3. Export `STRICT_MODE=1` and `MIN_GRAPH_SIZE=0`.
-4. Run `bash tests/test.sh` from the Paddle source checkout root. The P2P environment guard check should pass, then the target F2P test should fail.
-5. Apply `solution/code.patch`.
-6. Run `bash tests/test.sh` again. Both the P2P regression and the F2P test should pass.
-
-## Minimal Test Command
+`TASK` 为本任务包的绝对路径。在 Paddle 根目录执行以下命令。
 
 ```bash
-bash tests/test.sh
+set -e
+export STRICT_MODE=1 MIN_GRAPH_SIZE=0
+export CUDA_VISIBLE_DEVICES=""
+bash "$TASK/tests/test.sh"
 ```
-
-The verifier is responsible for deriving stable F2P and P2P node IDs from repeated runs.

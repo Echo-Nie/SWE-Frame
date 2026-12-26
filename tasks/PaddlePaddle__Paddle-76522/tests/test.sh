@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-python -m pytest test/swe_paddle/test_pr76522_torch_proxy_compat_overrides.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/compat/test_torch_proxy.py

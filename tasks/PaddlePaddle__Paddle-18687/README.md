@@ -1,44 +1,8 @@
-# PaddlePaddle__Paddle-18687
+# Task 47 · 为参数服务器分布式训练增加统一的本地启动入口
 
-This directory converts Paddle PR #18687 into a SWE-Paddle community task candidate.
+- 主题 Distributed & Launch / Launch
+- 来源 [PaddlePaddle/Paddle #18687](https://github.com/PaddlePaddle/Paddle/pull/18687)
+- `base_commit` `d07ad4c6059db28c5f384a25190385742d9ba718`
+- 合入日期 2019-07-22T14:11:50Z
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [#18687](https://github.com/PaddlePaddle/Paddle/pull/18687) |
-| PR title | `add parameter server launch` |
-| Base commit | `d07ad4c6059db28c5f384a25190385742d9ba718` |
-| Merged at | `2019-07-22T14:11:50Z` |
-| Task type | `feature_enhancement` |
-| Resource | CPU |
-
-## Summary
-
-Add a local parameter-server launcher that starts the requested server and worker processes with consistent roles, endpoints, identifiers, and training-script arguments.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- The change exercises command parsing, environment construction, role assignment, process orchestration, and failure propagation as one focused feature.
-- Its 151-line Python production change is substantial while remaining isolated to one launcher file.
-- Deterministic CPU tests can validate the process contract without starting training, loading model weights, or requiring external services.
-- A P2P case protects the existing collective launcher's training-argument forwarding behavior.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch from the merged PR.
-- `tests/test.patch`: behavior tests exposing the target feature.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-- `README.md`: task overview and verification entrypoint.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should keep the existing launcher regression case passing while the parameter-server cases fail; applying both `tests/test.patch` and `solution/code.patch` should pass all target tests.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

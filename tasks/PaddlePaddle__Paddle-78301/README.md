@@ -1,49 +1,8 @@
-# PaddlePaddle__Paddle-78301
+# Task 25 · 对齐 Tensor 与 Layer 的转换调用行为
 
-This directory converts Paddle PR #78301 into a SWE-Paddle community task candidate.
+- 主题 Compatibility & Bindings / Methods
+- 来源 [PaddlePaddle/Paddle #78301](https://github.com/PaddlePaddle/Paddle/pull/78301)
+- `base_commit` `fd041ffe2d941d7219090cb12f6ffb10860dc851`
+- 合入日期 2026-04-03T07:08:36Z
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repository | `PaddlePaddle/Paddle` |
-| PR | [78301](https://github.com/PaddlePaddle/Paddle/pull/78301) |
-| PR title | `[API Compatibility] align paddle.nn.Layer.to/paddle.Tensor.to -part` |
-| Base commit | `fd041ffe2d941d7219090cb12f6ffb10860dc851` |
-| Squash commit | `d6e41b70154ba52525884afdc15c2a9d763a2cae` |
-| Merged at | `2026-04-03T07:08:36Z` |
-| Track | `C` (feature_or_api) |
-| Task type | `feature_enhancement` |
-| Resource | CPU |
-
-## Summary
-
-Align the public conversion call forms of `paddle.nn.Layer.to` and `paddle.Tensor.to`. The task covers positional and keyword dtype/device/reference-Tensor arguments, blocking options, `copy`, no-argument calls, invalid-input errors, and recursive in-place layer conversion.
-
-## Why This Task
-
-- It comes from a merged API-compatibility fix with a clear user-visible contract.
-- It requires consistent overload parsing across two public APIs rather than a signature-only change.
-- It exercises success paths, argument conflicts, invalid input, layer identity, and recursive sublayer conversion.
-- Its Python-only scope is suitable for CPU verification while remaining non-trivial.
-
-Only the behavior merged in PR #78301 is in scope. Follow-up PRs referenced by `proposal.md` are intentionally excluded from the gold patch and acceptance criteria.
-
-## Files
-
-- `proposal.md`: approved candidate proposal and scope.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch for non-test source files.
-- `tests/test.patch`: target behavior tests, including a same-dtype positional `copy=True` case that requires a distinct result.
-- `tests/test.sh`: minimal F2P/P2P test command.
-- `environment/README.md`: base revision, run order, and verification risks.
-
-## Verification
-
-From a Paddle source checkout at the base commit, apply `tests/test.patch` and run:
-
-```bash
-bash tests/test.sh
-```
-
-The target tests should fail before `solution/code.patch` is applied and pass afterward. The existing `TestLayerTo::test_main` node is included as a P2P regression guard.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

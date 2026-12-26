@@ -1,37 +1,8 @@
-# PaddlePaddle__Paddle-64519
+# Task 19 · 新增 cholesky_inverse API
 
-This directory converts Paddle PR #64519 into a SWE-Paddle community task candidate.
+- 主题 Tensor & NN APIs / Linear alg.
+- 来源 [PaddlePaddle/Paddle #64519](https://github.com/PaddlePaddle/Paddle/pull/64519)
+- `base_commit` `2d746f9719ddd35e9e9f1330b019d996bdafbfac`
+- 合入日期 2024-06-11T02:33:18Z
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [64519](https://github.com/PaddlePaddle/Paddle/pull/64519) |
-| PR title | 【Hackathon 6th No.2】【Typing】为 Paddle 新增 cholesky_inverse API -part |
-| Base commit | `2d746f9719ddd35e9e9f1330b019d996bdafbfac` |
-| Merged at | `2024-06-11T02:33:18Z` |
-| Hackathon | `6th` task `2` |
-| Task type | `feature_enhancement` |
-| Resource | CPU |
-
-## Summary
-
-Add `cholesky_inverse` API for Paddle, which computes the inverse of a symmetric positive definite matrix from its Cholesky factor, with `upper` option for lower/upper triangular factor.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch from the merged PR.
-- `tests/test.patch`: test patch exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should fail on the target behavior; applying both `tests/test.patch` and `solution/code.patch` should pass the target tests.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

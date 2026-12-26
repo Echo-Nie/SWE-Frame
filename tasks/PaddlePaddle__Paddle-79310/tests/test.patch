@@ -1,240 +1,212 @@
-diff --git a/test/swe_paddle/test_pr79310_sparse_initializer.py b/test/swe_paddle/test_pr79310_sparse_initializer.py
-new file mode 100644
-index 0000000000000000000000000000000000000000..e6c84f70a42c8fa2114c31cccc5cd9866a010263
---- /dev/null
-+++ b/test/swe_paddle/test_pr79310_sparse_initializer.py
-@@ -0,0 +1,234 @@
-+import ast
-+import copy
-+import math
-+import types
-+from contextlib import nullcontext
-+from pathlib import Path
+diff --git a/test/legacy_test/test_nn_init_function.py b/test/legacy_test/test_nn_init_function.py
+index e2bdfe6097ca8acd52e3508dc839258b9ed50a48..e8163437da85c15e28b2873e8fb1d48066bdc189 100644
+--- a/test/legacy_test/test_nn_init_function.py
++++ b/test/legacy_test/test_nn_init_function.py
+@@ -170,9 +170,10 @@ class Test_kaiming_uniform_(unittest.TestCase):
+                             a = _random_float(0.1, 2)
+                         else:
+                             a = 0
+-                        paddle.nn.init.kaiming_uniform_(
++                        output = paddle.nn.init.kaiming_uniform_(
+                             input_tensor, a=a, mode=mode
+                         )
++                        self.assertIs(output, input_tensor)
+                         self.check_kaiming_uniform(input_tensor, a=a, mode=mode)
+ 
+     def test_linear_dygraph(self):
+@@ -310,9 +311,10 @@ class Test_kaiming_normal_(unittest.TestCase):
+                             a = _random_float(0.1, 2)
+                         else:
+                             a = 0
+-                        paddle.nn.init.kaiming_normal_(
++                        output = paddle.nn.init.kaiming_normal_(
+                             input_tensor, a=a, mode=mode
+                         )
++                        self.assertIs(output, input_tensor)
+                         self.check_kaiming_normal(input_tensor, a=a, mode=mode)
+ 
+     def test_linear_dygraph(self):
+@@ -427,7 +429,10 @@ class Test_xavier_uniform_(unittest.TestCase):
+                         gain = _random_float(0.1, 3.0)
+                     else:
+                         gain = 1.0
+-                    paddle.nn.init.xavier_uniform_(input_tensor, gain=gain)
++                    output = paddle.nn.init.xavier_uniform_(
++                        input_tensor, gain=gain
++                    )
++                    self.assertIs(output, input_tensor)
+                     self.check(input_tensor, gain=gain)
+ 
+     def test_linear_dygraph(self):
+@@ -527,7 +532,10 @@ class Test_xavier_normal_(unittest.TestCase):
+                         gain = _random_float(0.1, 3.0)
+                     else:
+                         gain = 1.0
+-                    paddle.nn.init.xavier_normal_(input_tensor, gain=gain)
++                    output = paddle.nn.init.xavier_normal_(
++                        input_tensor, gain=gain
++                    )
++                    self.assertIs(output, input_tensor)
+                     self.check(input_tensor, gain=gain)
+ 
+     def test_linear_dygraph(self):
+@@ -616,7 +624,8 @@ class Test_uniform_(unittest.TestCase):
+                 input_tensor = _create_random_nd_tensor(
+                     dims, size_min=20, size_max=108
+                 )
+-                paddle.nn.init.uniform_(input_tensor, a=-3.0, b=2.0)
++                output = paddle.nn.init.uniform_(input_tensor, a=-3.0, b=2.0)
++                self.assertIs(output, input_tensor)
+                 self.check(input_tensor, -3.0, 2.0)
+ 
+     @unittest.skipIf(
+@@ -697,7 +706,8 @@ class Test_normal_(unittest.TestCase):
+                 )
+                 mean = _random_float(-3.0, 3.0)
+                 std = _random_float(0.5, 3.0)
+-                paddle.nn.init.normal_(input_tensor, mean, std)
++                output = paddle.nn.init.normal_(input_tensor, mean, std)
++                self.assertIs(output, input_tensor)
+                 self.check(input_tensor, mean, std)
+ 
+     @unittest.skipIf(
+@@ -783,7 +793,10 @@ class Test_trunc_normal_(unittest.TestCase):
+                 bound = _random_float(0.5, 10)
+                 a = mean - bound
+                 b = mean + bound
+-                paddle.nn.init.trunc_normal_(input_tensor, mean, std, a, b)
++                output = paddle.nn.init.trunc_normal_(
++                    input_tensor, mean, std, a, b
++                )
++                self.assertIs(output, input_tensor)
+                 self.check(input_tensor, mean, std, a, b)
+ 
+     def test_static_graph_case1(self):
+@@ -856,7 +869,8 @@ class Test_constant_(unittest.TestCase):
+                     dims, size_min=20, size_max=108
+                 )
+                 val = _random_float(-1024.0, 1024.0)
+-                paddle.nn.init.constant_(input_tensor, val)
++                output = paddle.nn.init.constant_(input_tensor, val)
++                self.assertIs(output, input_tensor)
+                 self.check(input_tensor, val)
+ 
+     def test_static_graph_case1(self):
+@@ -926,7 +940,8 @@ class Test_ones_(unittest.TestCase):
+                 input_tensor = _create_random_nd_tensor(
+                     dims, size_min=20, size_max=108
+                 )
+-                paddle.nn.init.ones_(input_tensor)
++                output = paddle.nn.init.ones_(input_tensor)
++                self.assertIs(output, input_tensor)
+                 self.check(input_tensor)
+ 
+     def test_static_graph_case1(self):
+@@ -1007,7 +1022,8 @@ class Test_zeros_(unittest.TestCase):
+                 input_tensor = _create_random_nd_tensor(
+                     dims, size_min=20, size_max=108
+                 )
+-                paddle.nn.init.zeros_(input_tensor)
++                output = paddle.nn.init.zeros_(input_tensor)
++                self.assertIs(output, input_tensor)
+                 self.check(input_tensor)
+ 
+     def test_static_graph_case1(self):
+@@ -1086,7 +1102,8 @@ class Test_eye_(unittest.TestCase):
+             input_tensor = _create_random_nd_tensor(
+                 2, size_min=20, size_max=108
+             )
+-            paddle.nn.init.eye_(input_tensor)
++            output = paddle.nn.init.eye_(input_tensor)
++            self.assertIs(output, input_tensor)
+             self.check(input_tensor)
+ 
+     @unittest.skipIf(
+@@ -1144,8 +1161,9 @@ class Test_dirac_(unittest.TestCase):
+                     b = random.randint(1, 5 * groups)
+                     input_tensor = paddle.randn((a * groups, b, c, d, e)[:dims])
+ 
+-                    paddle.nn.init.dirac_(input_tensor, groups)
++                    output = paddle.nn.init.dirac_(input_tensor, groups)
+ 
++                    self.assertIs(output, input_tensor)
+                     c_out, c_in = (
+                         input_tensor.shape[0] // groups,
+                         input_tensor.shape[1],
+@@ -1199,6 +1217,65 @@ class Test_dirac_(unittest.TestCase):
+             assert input_tensor.dtype == paddle.float16
+ 
+ 
++class Test_sparse_(unittest.TestCase):
++    def check(self, tensor, sparsity, std):
++        if isinstance(tensor, paddle.Tensor):
++            tensor_np = tensor.numpy()
++        else:
++            tensor_np = tensor
 +
-+import pytest
++        total_elements = tensor_np.size
++        zero_count = np.count_nonzero(tensor_np == 0)
++        actual_sparsity = zero_count / total_elements
 +
++        self.assertGreaterEqual(actual_sparsity, sparsity - 0.01)
++        self.assertLessEqual(actual_sparsity, sparsity + 0.01)
 +
-+TARGET = Path("python/paddle/nn/init.py")
++        # Check non-zero elements follow normal distribution
++        non_zero_elements = tensor_np[tensor_np != 0]
++        if len(non_zero_elements) > 0:
++            p_value = stats.kstest(non_zero_elements, "norm", args=(0.0, std))[
++                1
++            ]
++            self.assertGreater(p_value, 0.0001)
 +
++    def test_error(self):
++        input_tensor = paddle.randn([100, 50, 3])
++        with self.assertRaises(ValueError):
++            paddle.nn.init.sparse_(input_tensor, sparsity=0.2, std=0.01)
 +
-+def _extract_function(name, namespace):
-+    tree = ast.parse(TARGET.read_text(encoding="utf-8"), filename=str(TARGET))
-+    node = next(
-+        copy.deepcopy(item)
-+        for item in tree.body
-+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
-+        and item.name == name
-+    )
-+    future = ast.ImportFrom(
-+        module="__future__", names=[ast.alias(name="annotations")], level=0
-+    )
-+    module = ast.Module(body=[future, node], type_ignores=[])
-+    ast.fix_missing_locations(module)
-+    exec(compile(module, str(TARGET), "exec"), namespace)
-+    return namespace[name]
++    def test_dygraph(self):
++        if paddle.is_compiled_with_xpu():
++            self.skipTest("sparsity is not supported on XPU")
++        with dygraph_guard():
++            for sparsity in [0.1, 0.5, 0.9]:
++                input_tensor = paddle.randn([100, 50])
++                output = paddle.nn.init.sparse_(
++                    input_tensor, sparsity=sparsity, std=0.01
++                )
++                self.assertIs(output, input_tensor)
++                self.check(input_tensor, sparsity, std=0.01)
 +
-+
-+class _Initializer:
-+    def __init__(self, calls, result, args, kwargs):
-+        self._calls = calls
-+        self._result = result
-+        self._args = args
-+        self._kwargs = kwargs
-+
-+    def __call__(self, tensor):
-+        self._calls.append((tensor, self._args, self._kwargs))
-+        return self._result
-+
-+
-+def _initializer_factory(calls, result):
-+    def factory(*args, **kwargs):
-+        return _Initializer(calls, result, args, kwargs)
-+
-+    return factory
-+
-+
-+def _initializer_namespace(*, dygraph, initializer_result, calls):
-+    factory = _initializer_factory(calls, initializer_result)
-+    return {
-+        "KaimingUniform": factory,
-+        "KaimingNormal": factory,
-+        "XavierUniform": factory,
-+        "XavierNormal": factory,
-+        "Uniform": factory,
-+        "Normal": factory,
-+        "TruncatedNormal": factory,
-+        "Constant": factory,
-+        "Dirac": factory,
-+        "Orthogonal": factory,
-+        "in_dygraph_mode": lambda: dygraph,
-+    }
-+
-+
-+class _Tensor:
-+    def __init__(self, rows, cols):
-+        self.shape = (rows, cols)
-+        self.dtype = "float32"
-+        self.values = [
-+            [float(row * cols + col + 1) for col in range(cols)]
-+            for row in range(rows)
-+        ]
-+
-+    def ndimension(self):
-+        return len(self.shape)
-+
-+    def __setitem__(self, key, value):
-+        row_indices, col_idx = key
-+        for row_idx in row_indices:
-+            self.values[int(row_idx)][col_idx] = value
-+
-+
-+class _Non2DTensor:
-+    shape = (2, 3, 4)
-+
-+    def ndimension(self):
-+        return 3
-+
-+
-+class _PaddleDouble:
-+    def __init__(self):
-+        self.randperm_calls = []
-+
-+    def no_grad(self):
-+        return nullcontext()
-+
-+    def randperm(self, rows):
-+        self.randperm_calls.append(rows)
-+        # Deterministic indices keep the test non-flaky while the checkout's
-+        # real sparse_ body still performs per-column slicing and assignment.
-+        return list(reversed(range(rows)))
-+
-+
-+class _SharedEyeTensor:
-+    def __init__(self, shared_targets):
-+        self._shared_targets = shared_targets
-+
-+    def _share_underline_tensor_to(self, target):
-+        self._shared_targets.append(target)
-+
-+
-+def _load_sparse_function():
-+    paddle = _PaddleDouble()
-+    normal_calls = []
-+
-+    def normal_stub(tensor, *, mean, std):
-+        normal_calls.append((tensor, mean, std))
-+        return tensor
-+
-+    function = _extract_function(
-+        "sparse_",
-+        {
-+            "math": math,
-+            "paddle": paddle,
-+            "normal_": normal_stub,
-+        },
-+    )
-+    return function, paddle, normal_calls
-+
-+
-+def test_existing_normal_non_dygraph_path_keeps_initializer_return_value():
-+    marker = object()
-+    tensor = object()
-+    calls = []
-+    function = _extract_function(
-+        "normal_",
-+        _initializer_namespace(
-+            dygraph=False, initializer_result=marker, calls=calls
-+        ),
-+    )
-+
-+    result = function(tensor, mean=1.5, std=0.25)
-+
-+    assert result is marker
-+    assert len(calls) == 1
-+    assert calls[0][0] is tensor
-+    assert calls[0][2] == {"mean": 1.5, "std": 0.25}
-+
-+
-+def test_dygraph_inplace_initializer_helpers_return_input_tensor():
-+    cases = [
-+        ("kaiming_uniform_", (), {}),
-+        ("kaiming_normal_", (), {}),
-+        ("xavier_uniform_", (), {}),
-+        ("xavier_normal_", (), {}),
-+        ("uniform_", (), {}),
-+        ("normal_", (), {}),
-+        ("trunc_normal_", (), {}),
-+        ("constant_", (), {"val": 3.0}),
-+        ("ones_", (), {}),
-+        ("zeros_", (), {}),
-+        ("dirac_", (), {}),
-+        ("orthogonal_", (), {}),
-+    ]
-+
-+    for name, args, kwargs in cases:
-+        marker = object()
-+        tensor = object()
-+        calls = []
-+        function = _extract_function(
-+            name,
-+            _initializer_namespace(
-+                dygraph=True, initializer_result=marker, calls=calls
-+            ),
-+        )
-+
-+        result = function(tensor, *args, **kwargs)
-+
-+        assert result is tensor, name
-+        assert len(calls) == 1, name
-+        assert calls[0][0] is tensor, name
-+
-+
-+def test_eye_dygraph_returns_input_tensor_after_inplace_share():
-+    shared_targets = []
-+    created = []
-+
-+    def eye(rows, cols, dtype):
-+        created.append((rows, cols, dtype))
-+        return _SharedEyeTensor(shared_targets)
-+
-+    paddle = types.SimpleNamespace(eye=eye)
-+    function = _extract_function(
-+        "eye_",
-+        {
-+            "paddle": paddle,
-+            "in_dygraph_mode": lambda: True,
-+            "in_pir_mode": lambda: False,
-+        },
-+    )
-+    tensor = _Tensor(2, 3)
-+
-+    result = function(tensor)
-+
-+    assert result is tensor
-+    assert created == [(2, 3, "float32")]
-+    assert shared_targets == [tensor]
++    def test_static_graph_case(self):
++        self.place = get_devices()
++        with static_guard():
++            for place in self.place:
++                x_np = np.random.randn(100, 50).astype('float32')
++                with paddle.static.program_guard(Program()):
++                    x = paddle.static.data(
++                        name="x", shape=[100, 50], dtype='float32'
++                    )
++                    out = paddle.nn.init.sparse_(x, sparsity=0.5, std=0.01)
++                    exe = paddle.static.Executor(place=place)
++                    feed_list = {"x": x_np}
++                    pd_res = exe.run(
++                        paddle.static.default_main_program(),
++                        feed=feed_list,
++                        fetch_list=[out],
++                    )[0]
++                    self.check(pd_res, sparsity=0.5, std=0.01)
 +
 +
-+def test_sparse_initializer_zeros_ceil_fraction_in_every_column():
-+    function, paddle, normal_calls = _load_sparse_function()
-+    tensor = _Tensor(rows=5, cols=3)
-+
-+    result = function(tensor, sparsity=0.4, std=0.2)
-+
-+    assert result is tensor
-+    assert normal_calls == [(tensor, 0, 0.2)]
-+    assert paddle.randperm_calls == [5, 5, 5]
-+    for col_idx in range(3):
-+        column = [tensor.values[row_idx][col_idx] for row_idx in range(5)]
-+        assert column.count(0) == math.ceil(0.4 * 5)
-+        assert all(value > 0 for value in column if value != 0)
-+
-+
-+def test_sparse_initializer_rejects_non_2d_tensor():
-+    function, paddle, normal_calls = _load_sparse_function()
-+
-+    with pytest.raises(ValueError, match="Only tensors with 2 dimensions"):
-+        function(_Non2DTensor(), sparsity=0.5)
-+
-+    assert paddle.randperm_calls == []
-+    assert normal_calls == []
+ class Test_orthogonal_(unittest.TestCase):
+     def check(self, tensor, gain):
+         if isinstance(tensor, paddle.Tensor):
+@@ -1237,8 +1314,9 @@ class Test_orthogonal_(unittest.TestCase):
+                     if use_gain:
+                         gain = _random_float(0.1, 2)
+ 
+-                    paddle.nn.init.orthogonal_(input_tensor, gain=gain)
++                    output = paddle.nn.init.orthogonal_(input_tensor, gain=gain)
+ 
++                    self.assertIs(output, input_tensor)
+                     self.check(input_tensor, gain=gain)
+ 
+     def test_dims_error(self):

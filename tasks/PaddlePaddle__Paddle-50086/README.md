@@ -1,45 +1,8 @@
-# PaddlePaddle__Paddle-50086
+# Task 1 · 修复 `ConditionalBlock` 复用失效 `Scope` 的问题
 
-This directory converts Paddle PR #50086 into a SWE-Paddle community task candidate.
+- 主题 Graph Compiler & Runtime / Scopes
+- 来源 [PaddlePaddle/Paddle #50086](https://github.com/PaddlePaddle/Paddle/pull/50086)
+- `base_commit` `fe811625db37300f74064a52e80c130d7ae347ed`
+- 合入日期 2023-02-09
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [50086](https://github.com/PaddlePaddle/Paddle/pull/50086) |
-| PR title | `[BugFix][ConditionalBlock] fix judgement about scope validation` |
-| Base commit | `fe811625db37300f74064a52e80c130d7ae347ed` |
-| Merged at | `2023-02-09` |
-| Task type | `bug_fix` |
-| Resource | CPU |
-
-## Summary
-
-Fixed an issue where `ConditionalBlock` reused an invalidated child scope during repeated execution, causing the new executor to use an invalid execution scope.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- It covers C++ control-flow runtime state and scope lifecycle.
-- It requires reasoning about cached pointers, parent-child scope ownership, and repeated execution.
-- It preserves first-run and legacy-executor behavior while changing the new-executor lifecycle contract.
-- The verifier compiles the checked-out scope-selection logic in a lightweight native C++17 harness.
-- No full Paddle build, wheel installation, GPU, or distributed runtime is required.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch from the merged PR.
-- `tests/test.patch`: independent test patch exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-- `README.md`: task overview and verification entrypoint.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should preserve first-run and legacy-executor behavior while failing repeated-execution and stale-scope lifecycle tests; applying both `tests/test.patch` and `solution/code.patch` should pass all target tests.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

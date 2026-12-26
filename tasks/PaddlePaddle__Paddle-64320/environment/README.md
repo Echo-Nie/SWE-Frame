@@ -1,27 +1,14 @@
-# Environment Notes
+# 运行环境 · Task 32
 
-This candidate is part of the SWE-Paddle task set.
+- 基线提交 `605f5e20305db0e4932a20d3e0e6cf7d7d9631d8`
+- Linux，Python 3.12，单张 GPU，CUDA 12.9
+- 使用相应 Paddle 修订版的构建依赖，安装 NumPy 与 pytest。
 
-## Expected Environment
+在独立的 Paddle 检出目录应用待测改动，再应用 `tests/test.patch`。使用该修订版支持的 CMake 工具链构建 Paddle。仅 Python 有变动时，可复用同一基线的原生库，并同步当前检出的 Python 代码。测试前检查 `paddle.__file__` 指向当前构建。
 
-- Repository: `PaddlePaddle/Paddle`
-- Base commit: `605f5e20305db0e4932a20d3e0e6cf7d7d9631d8`
-- Resource: CPU + GPU
-- GPU required: yes (CUDA kernels are included)
-- Build path: Paddle source checkout at the base commit. This task involves C++ CPU kernels, CUDA GPU kernels, Python API, and YAML op definitions, so source build is required.
-
-## Run Order
-
-1. Check out `PaddlePaddle/Paddle` at the base commit.
-2. Apply `tests/test.patch`.
-3. Run `bash tests/test.sh`; the target behavior should fail before the fix.
-4. Apply `solution/code.patch`.
-5. Run `bash tests/test.sh` again; the target behavior should pass after the gold patch.
-
-## Minimal Test Command
+`TASK` 为本任务包的绝对路径。在 Paddle 根目录执行以下命令。
 
 ```bash
-bash tests/test.sh
+set -e
+bash "$TASK/tests/test.sh"
 ```
-
-The verifier is responsible for deriving stable F2P and P2P node IDs from repeated runs.

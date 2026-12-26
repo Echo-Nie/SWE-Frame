@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-python -m pytest test/swe_paddle/test_pr74491_requires_grad.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/legacy_test/test_tensor_requires_grad.py

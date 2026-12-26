@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-python -m pytest test/legacy_test/test_bmm_dynamic_shape_contract.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/swe_paddle/test_pr56135_cpu.py

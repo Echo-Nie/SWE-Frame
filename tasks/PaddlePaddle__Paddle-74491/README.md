@@ -1,44 +1,8 @@
-# PaddlePaddle__Paddle-74491
+# Task 24 · 为 Tensor 增加 `requires_grad` 属性
 
-This directory converts Paddle PR #74491 into a SWE-Paddle community task candidate.
+- 主题 Compatibility & Bindings / Methods
+- 来源 [PaddlePaddle/Paddle #74491](https://github.com/PaddlePaddle/Paddle/pull/74491)
+- `base_commit` `01666a6667e744874d7f7c379b2649d8bae67f09`
+- 合入日期 2025-08-13
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [#74491](https://github.com/PaddlePaddle/Paddle/pull/74491) |
-| PR title | [API compatibility] add new API `paddle.Tensor.requires_grad` |
-| Base commit | `01666a6667e744874d7f7c379b2649d8bae67f09` |
-| Merged at | `2025-08-13` |
-| Task type | `feature_enhancement` |
-| Resource | CPU |
-
-## Summary
-
-Add a `requires_grad` compatibility property for Paddle Tensor-like values across dynamic, static, and PIR execution modes while keeping existing gradient-control behavior intact.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- The task comes from a merged Paddle API-compatibility PR with a narrow, well-defined behavior contract.
-- The observable behavior can be verified deterministically without a source build, GPU, network access, or distributed runtime.
-- The change spans three execution modes, so the task checks consistency rather than a single isolated code path.
-- Existing Tensor metadata behavior can be protected independently with a P2P test.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold patch from the merged PR, limited to production files.
-- `tests/test.patch`: test patch exposing the target behavior.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-- `README.md`: task overview and verification entrypoint.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should fail on the new `requires_grad` behavior while the P2P remains valid; applying both `tests/test.patch` and `solution/code.patch` should pass all target tests.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

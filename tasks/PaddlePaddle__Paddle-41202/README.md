@@ -1,44 +1,8 @@
-# PaddlePaddle__Paddle-41202
+# Task 36 · 为 DataLoader 增加 worker 数量自动调优能力
 
-This directory converts Paddle PR #41202 into a SWE-Paddle community task candidate.
+- 主题 DataLoader & I/O / Workers
+- 来源 [PaddlePaddle/Paddle #41202](https://github.com/PaddlePaddle/Paddle/pull/41202)
+- `base_commit` `23d1b3e8ed8187bfb3bd926934dd6cc71e691e53`
+- 合入日期 2022-04-22T04:31:39Z
 
-## Source
-
-| Field | Value |
-| --- | --- |
-| Repo | `PaddlePaddle/Paddle` |
-| PR | [#41202](https://github.com/PaddlePaddle/Paddle/pull/41202) |
-| PR title | `Add AutoTune to reader.py for DataLoader` |
-| Base commit | `23d1b3e8ed8187bfb3bd926934dd6cc71e691e53` |
-| Merged at | `2022-04-22T04:31:39Z` |
-| Task type | `feature_enhancement` |
-| Resource | CPU |
-
-## Summary
-
-Allow DataLoader to sample a small portion of a dataset and automatically select a suitable worker count, while preserving the existing behavior when automatic tuning is disabled or unavailable on the current platform.
-
-## Why This Is A Good SWE-Paddle Candidate
-
-- The problem reflects a common DataLoader configuration cost: a fixed worker count may underuse the CPU or add unnecessary process overhead.
-- The change spans configuration, dataset sampling, worker-count search, ordinary batch samplers, and distributed batch samplers.
-- The merged PR includes a dedicated upstream test file covering enabled, disabled, and distributed-sampler scenarios.
-- The behavior can be verified with a small synthetic dataset on CPU without downloading data or loading model weights.
-
-## Files
-
-- `proposal.md`: candidate proposal for maintainer triage.
-- `instruction.md`: self-contained problem statement for the coding agent.
-- `solution/code.patch`: gold production patch from the merged PR.
-- `tests/test.patch`: benchmark regression test adapted from the merged PR test coverage so Base can collect the P2P/F2P roles before Gold-only API lookup occurs.
-- `tests/test.sh`: minimal target test command.
-- `environment/README.md`: environment notes for reproduction.
-- `README.md`: task overview and verification entrypoint.
-
-## Verification
-
-```bash
-bash tests/test.sh
-```
-
-Expected behavior: applying `tests/test.patch` to `base_commit` should allow all three role candidates to be collected, keep the disabled-mode P2P valid, and make the two enabled auto-tune scenarios fail when they look up the Gold-only API. Applying both `tests/test.patch` and `solution/code.patch` should make all three tests pass.
+向开发者提供对应基线的源码快照与 [任务指令](instruction.md)。评测侧独立保存 [参考实现](solution/code.patch)、[冻结测试](tests/test.patch)、[运行脚本](tests/test.sh) 和 [运行环境](environment/README.md)。在彼此独立的工作区验证基线、参考实现和每个候选，使用相同的测试与运行环境。

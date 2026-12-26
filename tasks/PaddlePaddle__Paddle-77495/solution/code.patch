@@ -1,5 +1,996 @@
+diff --git a/paddle/phi/infermeta/backward.cc b/paddle/phi/infermeta/backward.cc
+index 3de780d04f..0176b1fc25 100644
+--- a/paddle/phi/infermeta/backward.cc
++++ b/paddle/phi/infermeta/backward.cc
+@@ -1196,6 +1196,7 @@ void MaxPoolWithIndexGradInferMeta(const MetaTensor& x,
+                                    const std::vector<int>& kernel_size,
+                                    const std::vector<int>& strides,
+                                    const std::vector<int>& paddings,
++                                   const std::vector<int>& dilations,
+                                    bool global_pooling,
+                                    bool adaptive,
+                                    bool ceil_mode,
+diff --git a/paddle/phi/infermeta/backward.h b/paddle/phi/infermeta/backward.h
+index c1421dc4d0..14c8e3e46b 100644
+--- a/paddle/phi/infermeta/backward.h
++++ b/paddle/phi/infermeta/backward.h
+@@ -457,6 +457,7 @@ PADDLE_API void MaxPoolWithIndexGradInferMeta(
+     const std::vector<int>& kernel_size,
+     const std::vector<int>& strides,
+     const std::vector<int>& paddings,
++    const std::vector<int>& dilations,
+     bool global_pooling,
+     bool adaptive,
+     bool ceil_mode,
+diff --git a/paddle/phi/infermeta/unary.cc b/paddle/phi/infermeta/unary.cc
+index 19cf4130bb..1740399775 100644
+--- a/paddle/phi/infermeta/unary.cc
++++ b/paddle/phi/infermeta/unary.cc
+@@ -2886,6 +2886,7 @@ void MaxPoolWithIndexInferMeta(const MetaTensor& x,
+                                const std::vector<int>& kernel_size,
+                                const std::vector<int>& strides,
+                                const std::vector<int>& paddings,
++                               const std::vector<int>& dilations,
+                                bool global_pooling,
+                                bool adaptive,
+                                bool ceil_mode,
+@@ -2894,6 +2895,7 @@ void MaxPoolWithIndexInferMeta(const MetaTensor& x,
+                                MetaConfig config) {
+   std::vector<int> paddings_ = paddings;
+   std::vector<int> kernel_size_ = kernel_size;
++  std::vector<int> dilations_ = dilations;
+ 
+   auto x_dims = x.dims();
+ 
+@@ -2933,6 +2935,13 @@ void MaxPoolWithIndexInferMeta(const MetaTensor& x,
+           "Paddings size %d and pooling size %d should be the same.",
+           paddings_.size(),
+           kernel_size_.size()));
++  PADDLE_ENFORCE_EQ(
++      kernel_size_.size(),
++      dilations_.size(),
++      errors::InvalidArgument(
++          "Dilations size %d and pooling size %d should be the same.",
++          dilations_.size(),
++          kernel_size_.size()));
+ 
+   std::vector<int64_t> output_shape({x_dims[0], x_dims[1]});
+   if (adaptive) {
+@@ -2945,8 +2954,9 @@ void MaxPoolWithIndexInferMeta(const MetaTensor& x,
+       } else {
+         output_shape.push_back(funcs::MaxPoolOutputSize(x_dims[i + 2],
+                                                         kernel_size_[i],
+-                                                        paddings_[i],
+                                                         strides[i],
++                                                        paddings_[i],
++                                                        dilations_[i],
+                                                         ceil_mode));
+       }
+     }
+diff --git a/paddle/phi/infermeta/unary.h b/paddle/phi/infermeta/unary.h
+index 6d25af3bed..c005a13c01 100644
+--- a/paddle/phi/infermeta/unary.h
++++ b/paddle/phi/infermeta/unary.h
+@@ -476,6 +476,7 @@ PADDLE_API void MaxPoolWithIndexInferMeta(const MetaTensor& x,
+                                           const std::vector<int>& kernel_size,
+                                           const std::vector<int>& strides,
+                                           const std::vector<int>& paddings,
++                                          const std::vector<int>& dilations,
+                                           bool global_pooling,
+                                           bool adaptive,
+                                           bool ceil_mode,
+diff --git a/paddle/phi/kernels/funcs/pooling.cc b/paddle/phi/kernels/funcs/pooling.cc
+index 1ba7e69d56..659cbfe015 100644
+--- a/paddle/phi/kernels/funcs/pooling.cc
++++ b/paddle/phi/kernels/funcs/pooling.cc
+@@ -1116,6 +1116,7 @@ class MaxPool2dWithIndexFunctor<CPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* output,
+                   DenseTensor* mask) {
+@@ -1131,6 +1132,8 @@ class MaxPool2dWithIndexFunctor<CPUContext, T1, T2> {
+     const int64_t stride_width = strides[1];
+     const int64_t padding_height = paddings[0];
+     const int64_t padding_width = paddings[1];
++    const int64_t dilation_height = dilations[0];
++    const int64_t dilation_width = dilations[1];
+     const int64_t input_stride = input_height * input_width;
+     const int64_t output_stride = output_height * output_width;
+ 
+@@ -1138,6 +1141,17 @@ class MaxPool2dWithIndexFunctor<CPUContext, T1, T2> {
+     T1* output_data = context.template Alloc<T1>(output);
+     T2* mask_data = context.template Alloc<T2>(mask);
+ 
++    PADDLE_ENFORCE_GE(
++        dilation_height,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_height must be >= 1, but got [%d]", dilation_height));
++    PADDLE_ENFORCE_GE(
++        dilation_width,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_width must be >= 1, but got [%d]", dilation_width));
++
+     int64_t hstart = 0, hend = 0;
+     int64_t wstart = 0, wend = 0;
+     for (int64_t i = 0; i < batch_size; i++) {
+@@ -1146,6 +1160,11 @@ class MaxPool2dWithIndexFunctor<CPUContext, T1, T2> {
+           if (adaptive) {
+             hstart = AdaptStartIndex(ph, input_height, output_height);
+             hend = AdaptEndIndex(ph, input_height, output_height);
++          } else if (dilation_height != 1) {
++            hstart = ph * stride_height - padding_height;
++            hend = std::min(hstart + dilation_height * (ksize_height - 1) + 1,
++                            input_height);
++            while (hstart < 0) hstart += dilation_height;
+           } else {
+             hstart = ph * stride_height - padding_height;
+             hend = std::min(hstart + ksize_height, input_height);
+@@ -1155,6 +1174,11 @@ class MaxPool2dWithIndexFunctor<CPUContext, T1, T2> {
+             if (adaptive) {
+               wstart = AdaptStartIndex(pw, input_width, output_width);
+               wend = AdaptEndIndex(pw, input_width, output_width);
++            } else if (dilation_width != 1) {
++              wstart = pw * stride_width - padding_width;
++              wend = std::min(wstart + dilation_width * (ksize_width - 1) + 1,
++                              input_width);
++              while (wstart < 0) wstart += dilation_width;
+             } else {
+               wstart = pw * stride_width - padding_width;
+               wend = std::min(wstart + ksize_width, input_width);
+@@ -1163,8 +1187,8 @@ class MaxPool2dWithIndexFunctor<CPUContext, T1, T2> {
+ 
+             T1 ele = static_cast<T1>(-FLT_MAX);
+             int64_t index = -1;
+-            for (int64_t h = hstart; h < hend; ++h) {
+-              for (int64_t w = wstart; w < wend; ++w) {
++            for (int64_t h = hstart; h < hend; h += dilation_height) {
++              for (int64_t w = wstart; w < wend; w += dilation_width) {
+                 if (ele < input_data[h * input_width + w]) {
+                   ele = input_data[h * input_width + w];
+                   index = h * input_width + w;
+@@ -1198,6 +1222,7 @@ class MaxPool2dWithIndexGradFunctor<CPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize UNUSED,
+                   const std::vector<int64_t>& strides UNUSED,
+                   const std::vector<int64_t>& paddings UNUSED,
++                  const std::vector<int64_t>& dilations UNUSED,
+                   bool adaptive UNUSED,
+                   DenseTensor* input_grad) {
+     const int64_t batch_size = input_grad->dims()[0];
+@@ -1250,6 +1275,7 @@ class MaxPool3dWithIndexFunctor<CPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* output,
+                   DenseTensor* mask) {
+@@ -1270,6 +1296,9 @@ class MaxPool3dWithIndexFunctor<CPUContext, T1, T2> {
+     const int64_t padding_depth = paddings[0];
+     const int64_t padding_height = paddings[1];
+     const int64_t padding_width = paddings[2];
++    const int64_t dilation_depth = dilations[0];
++    const int64_t dilation_height = dilations[1];
++    const int64_t dilation_width = dilations[2];
+     const int64_t input_stride = input_depth * input_height * input_width;
+     const int64_t output_stride = output_depth * output_height * output_width;
+ 
+@@ -1277,6 +1306,22 @@ class MaxPool3dWithIndexFunctor<CPUContext, T1, T2> {
+     T1* output_data = context.template Alloc<T1>(output);
+     T2* mask_data = context.template Alloc<T2>(mask);
+ 
++    PADDLE_ENFORCE_GE(
++        dilation_depth,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_depth must be >= 1, but got [%d]", dilation_depth));
++    PADDLE_ENFORCE_GE(
++        dilation_height,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_height must be >= 1, but got [%d]", dilation_height));
++    PADDLE_ENFORCE_GE(
++        dilation_width,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_width must be >= 1, but got [%d]", dilation_width));
++
+     int64_t dstart = 0, dend = 0;
+     int64_t hstart = 0, hend = 0;
+     int64_t wstart = 0, wend = 0;
+@@ -1286,6 +1331,11 @@ class MaxPool3dWithIndexFunctor<CPUContext, T1, T2> {
+           if (adaptive) {
+             dstart = AdaptStartIndex(pd, input_depth, output_depth);
+             dend = AdaptEndIndex(pd, input_depth, output_depth);
++          } else if (dilation_depth != 1) {
++            dstart = pd * stride_depth - padding_depth;
++            dend = std::min(dstart + dilation_depth * (ksize_depth - 1) + 1,
++                            input_depth);
++            while (dstart < 0) dstart += dilation_depth;
+           } else {
+             dstart = pd * stride_depth - padding_depth;
+             dend = std::min(dstart + ksize_depth, input_depth);
+@@ -1295,6 +1345,11 @@ class MaxPool3dWithIndexFunctor<CPUContext, T1, T2> {
+             if (adaptive) {
+               hstart = AdaptStartIndex(ph, input_height, output_height);
+               hend = AdaptEndIndex(ph, input_height, output_height);
++            } else if (dilation_height != 1) {
++              hstart = ph * stride_height - padding_height;
++              hend = std::min(hstart + dilation_height * (ksize_height - 1) + 1,
++                              input_height);
++              while (hstart < 0) hstart += dilation_height;
+             } else {
+               hstart = ph * stride_height - padding_height;
+               hend = std::min(hstart + ksize_height, input_height);
+@@ -1304,6 +1359,11 @@ class MaxPool3dWithIndexFunctor<CPUContext, T1, T2> {
+               if (adaptive) {
+                 wstart = AdaptStartIndex(pw, input_width, output_width);
+                 wend = AdaptEndIndex(pw, input_width, output_width);
++              } else if (dilation_width != 1) {
++                wstart = pw * stride_width - padding_width;
++                wend = std::min(wstart + dilation_width * (ksize_width - 1) + 1,
++                                input_width);
++                while (wstart < 0) wstart += dilation_width;
+               } else {
+                 wstart = pw * stride_width - padding_width;
+                 wend = std::min(wstart + ksize_width, input_width);
+@@ -1314,9 +1374,10 @@ class MaxPool3dWithIndexFunctor<CPUContext, T1, T2> {
+                   (pd * output_height + ph) * output_width + pw;
+               T1 ele = static_cast<T1>(-FLT_MAX);
+               int64_t index = -1;
+-              for (int64_t d = dstart; d < dend; ++d) {
+-                for (int64_t h = hstart; h < hend; ++h) {
+-                  for (int64_t w = wstart; w < wend; ++w) {
++
++              for (int64_t d = dstart; d < dend; d += dilation_depth) {
++                for (int64_t h = hstart; h < hend; h += dilation_height) {
++                  for (int64_t w = wstart; w < wend; w += dilation_width) {
+                     int64_t input_idx =
+                         (d * input_height + h) * input_width + w;
+                     if (ele < input_data[input_idx]) {
+@@ -1354,6 +1415,7 @@ class MaxPool3dWithIndexGradFunctor<CPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize UNUSED,
+                   const std::vector<int64_t>& strides UNUSED,
+                   const std::vector<int64_t>& paddings UNUSED,
++                  const std::vector<int64_t>& dilations UNUSED,
+                   bool adaptive UNUSED,
+                   DenseTensor* input_grad) {
+     const int64_t batch_size = input_grad->dims()[0];
+diff --git a/paddle/phi/kernels/funcs/pooling.cu b/paddle/phi/kernels/funcs/pooling.cu
+index 02d618be01..d39b62e722 100644
+--- a/paddle/phi/kernels/funcs/pooling.cu
++++ b/paddle/phi/kernels/funcs/pooling.cu
+@@ -1985,6 +1985,8 @@ __global__ void KernelMaxPool2dWithIdx(const IndexT nthreads,
+                                        const IndexT stride_width,
+                                        const IndexT padding_height,
+                                        const IndexT padding_width,
++                                       const IndexT dilation_height,
++                                       const IndexT dilation_width,
+                                        bool adaptive,
+                                        T1* output_data,
+                                        T2* mask_data,
+@@ -2009,12 +2011,27 @@ __global__ void KernelMaxPool2dWithIdx(const IndexT nthreads,
+         &input_offset);
+     input_data += input_offset;
+ 
++    const bool dilation = (dilation_height != 1 || dilation_width != 1);
+     if (adaptive) {
+       hstart = AdaptStartIndex(h_offset, input_height, output_height);
+       hend = AdaptEndIndex(h_offset, input_height, output_height);
+ 
+       wstart = AdaptStartIndex(w_offset, input_width, output_width);
+       wend = AdaptEndIndex(w_offset, input_width, output_width);
++    } else if (dilation) {
++      hstart = h_offset * stride_height - padding_height;
++      hend =
++          min(hstart + dilation_height * (ksize_height - 1) + 1, input_height);
++      if (hstart < 0) {
++        hstart =
++            ((-hstart - 1) / dilation_height + 1) * dilation_height + hstart;
++      }
++
++      wstart = w_offset * stride_width - padding_width;
++      wend = min(wstart + dilation_width * (ksize_width - 1) + 1, input_width);
++      if (wstart < 0) {
++        wstart = ((-wstart - 1) / dilation_width + 1) * dilation_width + wstart;
++      }
+     } else {
+       hstart = h_offset * stride_height - padding_height;
+       hend = min(hstart + ksize_height, input_height);
+@@ -2027,8 +2044,8 @@ __global__ void KernelMaxPool2dWithIdx(const IndexT nthreads,
+ 
+     T1 ele = static_cast<T1>(-FLT_MAX);
+     IndexT max_index = -1;
+-    for (IndexT h = hstart; h < hend; ++h) {
+-      for (IndexT w = wstart; w < wend; ++w) {
++    for (IndexT h = hstart; h < hend; h += dilation_height) {
++      for (IndexT w = wstart; w < wend; w += dilation_width) {
+         IndexT input_index = h * input_width + w;
+         if (ele < input_data[input_index]) {
+           max_index = input_index;
+@@ -2116,6 +2133,8 @@ __global__ void KernelMaxPool2DWithIdxGrad(
+     const IndexT stride_width,
+     const IndexT padding_height,
+     const IndexT padding_width,
++    const IndexT dilation_height,
++    const IndexT dilation_width,
+     bool adaptive,
+     T1* input_grad,
+     FastDivModForPooling<IndexT> divmods) {
+@@ -2139,6 +2158,7 @@ __global__ void KernelMaxPool2DWithIdxGrad(
+         &output_offset);
+     mask_data += output_offset;
+     output_grad += output_offset;
++    const bool dilation = (dilation_height != 1 || dilation_width != 1);
+ 
+     if (adaptive) {
+       phstart = h_offset * output_height / input_height;
+@@ -2147,6 +2167,24 @@ __global__ void KernelMaxPool2DWithIdxGrad(
+       pwstart = w_offset * output_width / input_width;
+       pwend =
+           min((w_offset + 1) * output_width / input_width + 1, output_width);
++    } else if (dilation) {
++      const IndexT effective_ksize_height =
++          (ksize_height - 1) * dilation_height + 1;
++      const IndexT effective_ksize_width =
++          (ksize_width - 1) * dilation_width + 1;
++      phstart = (h_offset + padding_height < effective_ksize_height)
++                    ? 0
++                    : (h_offset + padding_height - effective_ksize_height) /
++                              stride_height +
++                          1;
++      pwstart = (w_offset + padding_width < effective_ksize_width)
++                    ? 0
++                    : (w_offset + padding_width - effective_ksize_width) /
++                              stride_width +
++                          1;
++      phend =
++          min((h_offset + padding_height) / stride_height + 1, output_height);
++      pwend = min((w_offset + padding_width) / stride_width + 1, output_width);
+     } else {
+       phstart =
+           (h_offset + padding_height < ksize_height)
+@@ -2175,8 +2213,8 @@ __global__ void KernelMaxPool2DWithIdxGrad(
+ 
+ /*
+  * All tensors are in NCHW format.
+- * Ksize, strides, paddings are two elements. These two elements represent
+- * height and width, respectively.
++ * Ksize, strides, paddings, dilations are two elements. These two elements
++ * represent height and width, respectively.
+  */
+ template <typename T1, typename T2>
+ class MaxPool2dWithIndexFunctor<phi::GPUContext, T1, T2> {
+@@ -2186,6 +2224,7 @@ class MaxPool2dWithIndexFunctor<phi::GPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* output,
+                   DenseTensor* mask) {
+@@ -2202,11 +2241,24 @@ class MaxPool2dWithIndexFunctor<phi::GPUContext, T1, T2> {
+     const int64_t stride_width = strides[1];
+     const int64_t padding_height = paddings[0];
+     const int64_t padding_width = paddings[1];
++    const int64_t dilation_height = dilations[0];
++    const int64_t dilation_width = dilations[1];
+ 
+     const T1* input_data = input.data<T1>();
+     T1* output_data = dev_ctx.template Alloc<T1>(output);
+     T2* mask_data = dev_ctx.template Alloc<T2>(mask);
+ 
++    PADDLE_ENFORCE_GE(
++        dilation_height,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_height must be >= 1, but got [%d]", dilation_height));
++    PADDLE_ENFORCE_GE(
++        dilation_width,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_width must be >= 1, but got [%d]", dilation_width));
++
+     int64_t nthreads = static_cast<int64_t>(batch_size) * output_channels *
+                        output_height * output_width;
+     if (adaptive && output_height > 1 && output_width > 1) {
+@@ -2291,6 +2343,8 @@ class MaxPool2dWithIndexFunctor<phi::GPUContext, T1, T2> {
+                                                      stride_width,
+                                                      padding_height,
+                                                      padding_width,
++                                                     dilation_height,
++                                                     dilation_width,
+                                                      adaptive,
+                                                      output_data,
+                                                      mask_data,
+@@ -2312,6 +2366,8 @@ class MaxPool2dWithIndexFunctor<phi::GPUContext, T1, T2> {
+                                                      stride_width,
+                                                      padding_height,
+                                                      padding_width,
++                                                     dilation_height,
++                                                     dilation_width,
+                                                      adaptive,
+                                                      output_data,
+                                                      mask_data,
+@@ -2323,8 +2379,8 @@ class MaxPool2dWithIndexFunctor<phi::GPUContext, T1, T2> {
+ 
+ /*
+  * All tensors are in NCHW format.
+- * Ksize, strides, paddings are two elements. These two elements represent
+- * height and width, respectively.
++ * Ksize, strides, paddings, dilations are two elements. These two elements
++ * represent height and width, respectively.
+  */
+ template <typename T1, typename T2>
+ class MaxPool2dWithIndexGradFunctor<phi::GPUContext, T1, T2> {
+@@ -2335,6 +2391,7 @@ class MaxPool2dWithIndexGradFunctor<phi::GPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* input_grad) {
+     const int64_t batch_size = input_grad->dims()[0];
+@@ -2349,6 +2406,19 @@ class MaxPool2dWithIndexGradFunctor<phi::GPUContext, T1, T2> {
+     const int64_t stride_width = strides[1];
+     const int64_t padding_height = paddings[0];
+     const int64_t padding_width = paddings[1];
++    const int64_t dilation_height = dilations[0];
++    const int64_t dilation_width = dilations[1];
++
++    PADDLE_ENFORCE_GE(
++        dilation_height,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_height must be >= 1, but got [%d]", dilation_height));
++    PADDLE_ENFORCE_GE(
++        dilation_width,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_width must be >= 1, but got [%d]", dilation_width));
+ 
+     const T2* mask_data = mask.data<T2>();
+     const T1* output_grad_data = output_grad.data<T1>();
+@@ -2378,6 +2448,8 @@ class MaxPool2dWithIndexGradFunctor<phi::GPUContext, T1, T2> {
+                                                    stride_width,
+                                                    padding_height,
+                                                    padding_width,
++                                                   dilation_height,
++                                                   dilation_width,
+                                                    adaptive,
+                                                    input_grad_data,
+                                                    pool_divmods);
+@@ -2399,6 +2471,8 @@ class MaxPool2dWithIndexGradFunctor<phi::GPUContext, T1, T2> {
+                                                    stride_width,
+                                                    padding_height,
+                                                    padding_width,
++                                                   dilation_height,
++                                                   dilation_width,
+                                                    adaptive,
+                                                    input_grad_data,
+                                                    pool_divmods);
+@@ -2439,6 +2513,9 @@ __global__ void KernelMaxPool3DWithIdx(
+     const IndexT padding_depth,
+     const IndexT padding_height,
+     const IndexT padding_width,
++    const IndexT dilation_depth,
++    const IndexT dilation_height,
++    const IndexT dilation_width,
+     bool adaptive,
+     T1* output_data,
+     T2* mask_data,
+@@ -2467,6 +2544,8 @@ __global__ void KernelMaxPool3DWithIdx(
+             nc_offset * input_depth * input_height * input_width;
+         input_data_cur = input_data + input_offset;
+ 
++        const bool dilation = (dilation_depth != 1 || dilation_height != 1 ||
++                               dilation_width != 1);
+         if (adaptive) {
+           dstart = AdaptStartIndex(d_offset, input_depth, output_depth);
+           dend = AdaptEndIndex(d_offset, input_depth, output_depth);
+@@ -2476,6 +2555,28 @@ __global__ void KernelMaxPool3DWithIdx(
+ 
+           wstart = AdaptStartIndex(w_offset, input_width, output_width);
+           wend = AdaptEndIndex(w_offset, input_width, output_width);
++        } else if (dilation) {
++          dstart = d_offset * stride_depth - padding_depth;
++          hstart = h_offset * stride_height - padding_height;
++          wstart = w_offset * stride_width - padding_width;
++          dend =
++              min(dstart + dilation_depth * (ksize_depth - 1) + 1, input_depth);
++          hend = min(hstart + dilation_height * (ksize_height - 1) + 1,
++                     input_height);
++          wend =
++              min(wstart + dilation_width * (ksize_width - 1) + 1, input_width);
++          if (dstart < 0) {
++            dstart =
++                ((-dstart - 1) / dilation_depth + 1) * dilation_depth + dstart;
++          }
++          if (hstart < 0) {
++            hstart = ((-hstart - 1) / dilation_height + 1) * dilation_height +
++                     hstart;
++          }
++          if (wstart < 0) {
++            wstart =
++                ((-wstart - 1) / dilation_width + 1) * dilation_width + wstart;
++          }
+         } else {
+           dstart = d_offset * stride_depth - padding_depth;
+           hstart = h_offset * stride_height - padding_height;
+@@ -2490,9 +2591,9 @@ __global__ void KernelMaxPool3DWithIdx(
+ 
+         T1 ele = static_cast<T1>(-FLT_MAX);
+         IndexT max_index = -1;
+-        for (IndexT d = dstart; d < dend; ++d) {
+-          for (IndexT h = hstart; h < hend; ++h) {
+-            for (IndexT w = wstart; w < wend; ++w) {
++        for (IndexT d = dstart; d < dend; d += dilation_depth) {
++          for (IndexT h = hstart; h < hend; h += dilation_height) {
++            for (IndexT w = wstart; w < wend; w += dilation_width) {
+               if (ele <
+                   input_data_cur[(d * input_height + h) * input_width + w]) {
+                 max_index = (d * input_height + h) * input_width + w;
+@@ -2564,8 +2665,8 @@ __global__ void KernelMaxPool3DWithIdxGrad(
+ 
+ /*
+  * All tensors are in NCDHW format.
+- * Ksize, strides, paddings are three elements. These three elements represent
+- * depth, height and width, respectively.
++ * Ksize, strides, paddings, dilations are three elements. These three elements
++ * represent depth, height and width, respectively.
+  */
+ template <typename T1, typename T2>
+ class MaxPool3dWithIndexFunctor<phi::GPUContext, T1, T2> {
+@@ -2575,6 +2676,7 @@ class MaxPool3dWithIndexFunctor<phi::GPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* output,
+                   DenseTensor* mask) {
+@@ -2596,11 +2698,30 @@ class MaxPool3dWithIndexFunctor<phi::GPUContext, T1, T2> {
+     const int64_t padding_depth = paddings[0];
+     const int64_t padding_height = paddings[1];
+     const int64_t padding_width = paddings[2];
++    const int64_t dilation_depth = dilations[0];
++    const int64_t dilation_height = dilations[1];
++    const int64_t dilation_width = dilations[2];
+ 
+     const T1* input_data = input.data<T1>();
+     T1* output_data = dev_ctx.template Alloc<T1>(output);
+     T2* mask_data = dev_ctx.template Alloc<T2>(mask);
+ 
++    PADDLE_ENFORCE_GE(
++        dilation_depth,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_depth must be >= 1, but got [%d]", dilation_depth));
++    PADDLE_ENFORCE_GE(
++        dilation_height,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_height must be >= 1, but got [%d]", dilation_height));
++    PADDLE_ENFORCE_GE(
++        dilation_width,
++        1,
++        phi::errors::InvalidArgument(
++            "dilation_width must be >= 1, but got [%d]", dilation_width));
++
+     int64_t ncd =
+         static_cast<int64_t>(batch_size) * input_channels * output_depth;
+ 
+@@ -2640,6 +2761,9 @@ class MaxPool3dWithIndexFunctor<phi::GPUContext, T1, T2> {
+                                                    padding_depth,
+                                                    padding_height,
+                                                    padding_width,
++                                                   dilation_depth,
++                                                   dilation_height,
++                                                   dilation_width,
+                                                    adaptive,
+                                                    output_data,
+                                                    mask_data,
+@@ -2666,6 +2790,9 @@ class MaxPool3dWithIndexFunctor<phi::GPUContext, T1, T2> {
+                                                    padding_depth,
+                                                    padding_height,
+                                                    padding_width,
++                                                   dilation_depth,
++                                                   dilation_height,
++                                                   dilation_width,
+                                                    adaptive,
+                                                    output_data,
+                                                    mask_data,
+@@ -2676,8 +2803,8 @@ class MaxPool3dWithIndexFunctor<phi::GPUContext, T1, T2> {
+ 
+ /*
+  * All tensors are in NCDHW format.
+- * Ksize, strides, paddings are three elements. These three elements represent
+- * depth, height and width, respectively.
++ * Ksize, strides, paddings, dilations are three elements. These three elements
++ * represent depth, height and width, respectively.
+  */
+ template <typename T1, typename T2>
+ class MaxPool3dWithIndexGradFunctor<phi::GPUContext, T1, T2> {
+@@ -2688,6 +2815,7 @@ class MaxPool3dWithIndexGradFunctor<phi::GPUContext, T1, T2> {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* input_grad) {
+     const int64_t batch_size = input_grad->dims()[0];
+diff --git a/paddle/phi/kernels/funcs/pooling.h b/paddle/phi/kernels/funcs/pooling.h
+index 6ea956f22d..02f3c18574 100644
+--- a/paddle/phi/kernels/funcs/pooling.h
++++ b/paddle/phi/kernels/funcs/pooling.h
+@@ -335,6 +335,7 @@ class MaxPool2dWithIndexFunctor {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* output,
+                   DenseTensor* mask);
+@@ -349,6 +350,7 @@ class MaxPool2dWithIndexGradFunctor {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* input_grad);
+ };
+@@ -361,6 +363,7 @@ class MaxPool3dWithIndexFunctor {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* output,
+                   DenseTensor* mask);
+@@ -375,6 +378,7 @@ class MaxPool3dWithIndexGradFunctor {
+                   const std::vector<int64_t>& ksize,
+                   const std::vector<int64_t>& strides,
+                   const std::vector<int64_t>& paddings,
++                  const std::vector<int64_t>& dilations,
+                   bool adaptive,
+                   DenseTensor* input_grad);
+ };
+@@ -478,17 +482,25 @@ inline T PoolOutputSize(T input_size,
+   return output_size;
+ }
+ 
+-inline int MaxPoolOutputSize(
+-    int input_size, int filter_size, int padding, int stride, bool ceil_mode) {
++inline int MaxPoolOutputSize(int input_size,
++                             int filter_size,
++                             int stride,
++                             int padding,
++                             int dilation,
++                             bool ceil_mode) {
+   PADDLE_ENFORCE_NE(
+       stride,
+       0,
+       common::errors::InvalidArgument(
+           "The stride of MaxPool shall not be 0, but received %d.", stride));
++  // Effective filter size with dilation
++  int effective_filter_size = dilation * (filter_size - 1) + 1;
+   if (ceil_mode) {
+-    return (input_size - filter_size + 2 * padding + stride - 1) / stride + 1;
++    return (input_size - effective_filter_size + 2 * padding + stride - 1) /
++               stride +
++           1;
+   } else {
+-    return (input_size - filter_size + 2 * padding) / stride + 1;
++    return (input_size - effective_filter_size + 2 * padding) / stride + 1;
+   }
+ }
+ 
+diff --git a/paddle/phi/kernels/impl/pool_grad_kernel_impl.h b/paddle/phi/kernels/impl/pool_grad_kernel_impl.h
+index 39059edeca..929db190b6 100644
+--- a/paddle/phi/kernels/impl/pool_grad_kernel_impl.h
++++ b/paddle/phi/kernels/impl/pool_grad_kernel_impl.h
+@@ -177,6 +177,7 @@ void MaxPoolWithIndexGradRawKernel(const Context& dev_ctx,
+                                    const std::vector<int>& kernel_size,
+                                    const std::vector<int>& strides,
+                                    const std::vector<int>& paddings,
++                                   const std::vector<int>& dilations,
+                                    bool global_pooling,
+                                    bool adaptive,
+                                    DenseTensor* dx) {
+@@ -187,6 +188,7 @@ void MaxPoolWithIndexGradRawKernel(const Context& dev_ctx,
+   std::vector<int64_t> paddings_(paddings.begin(), paddings.end());
+   std::vector<int64_t> kernel_size_(kernel_size.begin(), kernel_size.end());
+   std::vector<int64_t> strides_(strides.begin(), strides.end());
++  std::vector<int64_t> dilations_(dilations.begin(), dilations.end());
+ 
+   if (global_pooling) {
+     for (size_t i = 0; i < kernel_size_.size(); ++i) {
+@@ -208,6 +210,7 @@ void MaxPoolWithIndexGradRawKernel(const Context& dev_ctx,
+                         kernel_size_,
+                         strides_,
+                         paddings_,
++                        dilations_,
+                         adaptive,
+                         dx);
+       } break;
+@@ -219,6 +222,7 @@ void MaxPoolWithIndexGradRawKernel(const Context& dev_ctx,
+                         kernel_size_,
+                         strides_,
+                         paddings_,
++                        dilations_,
+                         adaptive,
+                         dx);
+       } break;
+@@ -339,6 +343,7 @@ void MaxPool2dWithIndexGradKernel(const Context& dev_ctx,
+                                   const std::vector<int>& kernel_size,
+                                   const std::vector<int>& strides,
+                                   const std::vector<int>& paddings,
++                                  const std::vector<int>& dilations,
+                                   bool global_pooling,
+                                   bool adaptive,
+                                   bool ceil_mode UNUSED,
+@@ -350,6 +355,7 @@ void MaxPool2dWithIndexGradKernel(const Context& dev_ctx,
+                                             kernel_size,
+                                             strides,
+                                             paddings,
++                                            dilations,
+                                             global_pooling,
+                                             adaptive,
+                                             dx);
+@@ -396,6 +402,7 @@ void MaxPool3dWithIndexGradKernel(const Context& dev_ctx,
+                                   const std::vector<int>& kernel_size,
+                                   const std::vector<int>& strides,
+                                   const std::vector<int>& paddings,
++                                  const std::vector<int>& dilations,
+                                   bool global_pooling,
+                                   bool adaptive,
+                                   bool ceil_mode UNUSED,
+@@ -407,6 +414,7 @@ void MaxPool3dWithIndexGradKernel(const Context& dev_ctx,
+                                             kernel_size,
+                                             strides,
+                                             paddings,
++                                            dilations,
+                                             global_pooling,
+                                             adaptive,
+                                             dx);
+diff --git a/paddle/phi/kernels/impl/pool_kernel_impl.h b/paddle/phi/kernels/impl/pool_kernel_impl.h
+index 402991ef24..dc067d4d57 100644
+--- a/paddle/phi/kernels/impl/pool_kernel_impl.h
++++ b/paddle/phi/kernels/impl/pool_kernel_impl.h
+@@ -222,6 +222,7 @@ void MaxPoolWithIndexRawKernel(const Context& dev_ctx,
+                                const std::vector<int>& kernel_size,
+                                const std::vector<int>& strides,
+                                const std::vector<int>& paddings,
++                               const std::vector<int>& dilations,
+                                bool global_pooling,
+                                bool adaptive,
+                                DenseTensor* out,
+@@ -239,24 +240,40 @@ void MaxPoolWithIndexRawKernel(const Context& dev_ctx,
+   std::vector<int64_t> paddings_(paddings.begin(), paddings.end());
+   std::vector<int64_t> kernel_size_(kernel_size.begin(), kernel_size.end());
+   std::vector<int64_t> strides_(strides.begin(), strides.end());
++  std::vector<int64_t> dilations_(dilations.begin(), dilations.end());
+ 
+   if (global_pooling) {
+     for (size_t i = 0; i < kernel_size_.size(); ++i) {
+       paddings_[i] = 0;
+       kernel_size_[i] = static_cast<int>(x.dims()[i + 2]);
++      dilations_[i] = 1;  // Reset dilation for global pooling
+     }
+   }
+ 
+   switch (kernel_size_.size()) {
+     case 2: {
+       funcs::MaxPool2dWithIndexFunctor<Context, T1, T2> pool2d_forward;
+-      pool2d_forward(
+-          dev_ctx, x, kernel_size_, strides_, paddings_, adaptive, out, mask);
++      pool2d_forward(dev_ctx,
++                     x,
++                     kernel_size_,
++                     strides_,
++                     paddings_,
++                     dilations_,
++                     adaptive,
++                     out,
++                     mask);
+     } break;
+     case 3: {
+       funcs::MaxPool3dWithIndexFunctor<Context, T1, T2> pool3d_forward;
+-      pool3d_forward(
+-          dev_ctx, x, kernel_size_, strides_, paddings_, adaptive, out, mask);
++      pool3d_forward(dev_ctx,
++                     x,
++                     kernel_size_,
++                     strides_,
++                     paddings_,
++                     dilations_,
++                     adaptive,
++                     out,
++                     mask);
+     } break;
+     default: {
+       PADDLE_THROW(
+@@ -352,6 +369,7 @@ void MaxPool2dWithIndexKernel(const Context& dev_ctx,
+                               const std::vector<int>& kernel_size,
+                               const std::vector<int>& strides,
+                               const std::vector<int>& paddings,
++                              const std::vector<int>& dilations,
+                               bool global_pooling,
+                               bool adaptive,
+                               bool ceil_mode UNUSED,
+@@ -362,6 +380,7 @@ void MaxPool2dWithIndexKernel(const Context& dev_ctx,
+                                         kernel_size,
+                                         strides,
+                                         paddings,
++                                        dilations,
+                                         global_pooling,
+                                         adaptive,
+                                         out,
+@@ -411,6 +430,7 @@ void MaxPool3dWithIndexKernel(const Context& dev_ctx,
+                               const std::vector<int>& kernel_size,
+                               const std::vector<int>& strides,
+                               const std::vector<int>& paddings,
++                              const std::vector<int>& dilations,
+                               bool global_pooling,
+                               bool adaptive,
+                               bool ceil_mode UNUSED,
+@@ -421,6 +441,7 @@ void MaxPool3dWithIndexKernel(const Context& dev_ctx,
+                                         kernel_size,
+                                         strides,
+                                         paddings,
++                                        dilations,
+                                         global_pooling,
+                                         adaptive,
+                                         out,
+diff --git a/paddle/phi/kernels/pool_grad_kernel.h b/paddle/phi/kernels/pool_grad_kernel.h
+index efcb561980..9b1013be3f 100644
+--- a/paddle/phi/kernels/pool_grad_kernel.h
++++ b/paddle/phi/kernels/pool_grad_kernel.h
+@@ -112,6 +112,7 @@ void MaxPool2dWithIndexGradKernel(const Context& dev_ctx,
+                                   const std::vector<int>& kernel_size,
+                                   const std::vector<int>& strides,
+                                   const std::vector<int>& paddings,
++                                  const std::vector<int>& dilations,
+                                   bool global_pooling,
+                                   bool adaptive,
+                                   bool ceil_mode,
+@@ -159,6 +160,7 @@ void MaxPool3dWithIndexGradKernel(const Context& dev_ctx,
+                                   const std::vector<int>& kernel_size,
+                                   const std::vector<int>& strides,
+                                   const std::vector<int>& paddings,
++                                  const std::vector<int>& dilations,
+                                   bool global_pooling,
+                                   bool adaptive,
+                                   bool ceil_mode,
+diff --git a/paddle/phi/kernels/pool_kernel.h b/paddle/phi/kernels/pool_kernel.h
+index b7f929f4d0..7cc075a509 100644
+--- a/paddle/phi/kernels/pool_kernel.h
++++ b/paddle/phi/kernels/pool_kernel.h
+@@ -74,6 +74,7 @@ void MaxPool2dWithIndexKernel(const Context& dev_ctx,
+                               const std::vector<int>& kernel_size,
+                               const std::vector<int>& strides,
+                               const std::vector<int>& paddings,
++                              const std::vector<int>& dilations,
+                               bool global_pooling,
+                               bool adaptive,
+                               bool ceil_mode,
+@@ -116,6 +117,7 @@ void MaxPool3dWithIndexKernel(const Context& dev_ctx,
+                               const std::vector<int>& kernel_size,
+                               const std::vector<int>& strides,
+                               const std::vector<int>& paddings,
++                              const std::vector<int>& dilations,
+                               bool global_pooling,
+                               bool adaptive,
+                               bool ceil_mode,
+diff --git a/paddle/phi/kernels/xpu/pool_grad_kernel.cc b/paddle/phi/kernels/xpu/pool_grad_kernel.cc
+index dde1f7e886..a498e3b580 100644
+--- a/paddle/phi/kernels/xpu/pool_grad_kernel.cc
++++ b/paddle/phi/kernels/xpu/pool_grad_kernel.cc
+@@ -393,10 +393,22 @@ void MaxPool2dWithIndexGradKernel(const Context& dev_ctx,
+                                   const std::vector<int>& kernel_size_t,
+                                   const std::vector<int>& strides_t,
+                                   const std::vector<int>& paddings_t,
++                                  const std::vector<int>& dilations_t,
+                                   bool global_pooling,
+                                   bool adaptive,
+                                   bool ceil_mode UNUSED,
+                                   DenseTensor* dx) {
++  // Check dilation support - XPU only supports dilation=1
++  for (size_t i = 0; i < dilations_t.size(); ++i) {
++    PADDLE_ENFORCE_EQ(
++        dilations_t[i],
++        1,
++        common::errors::Unimplemented(
++            "MaxPool2dWithIndexGrad on XPU currently does not support "
++            "dilation != 1. Got dilation[%d] = %d. Please use CPU device.",
++            static_cast<int>(i),
++            dilations_t[i]));
++  }
+   using XPUType = typename XPUTypeTrait<T>::Type;
+ 
+   dev_ctx.template Alloc<T>(dx);
+diff --git a/paddle/phi/kernels/xpu/pool_kernel.cc b/paddle/phi/kernels/xpu/pool_kernel.cc
+index 39e4f845e4..9ce561ccf3 100644
+--- a/paddle/phi/kernels/xpu/pool_kernel.cc
++++ b/paddle/phi/kernels/xpu/pool_kernel.cc
+@@ -315,11 +315,23 @@ void MaxPool2dWithIndexKernel(const Context& dev_ctx,
+                               const std::vector<int>& kernel_size_t,
+                               const std::vector<int>& strides_t,
+                               const std::vector<int>& paddings_t,
++                              const std::vector<int>& dilations_t,
+                               bool global_pooling,
+                               bool adaptive,
+                               bool ceil_mode UNUSED,
+                               DenseTensor* out,
+                               DenseTensor* mask) {
++  // Check dilation support - XPU only supports dilation=1
++  for (size_t i = 0; i < dilations_t.size(); ++i) {
++    PADDLE_ENFORCE_EQ(
++        dilations_t[i],
++        1,
++        common::errors::Unimplemented(
++            "MaxPool2dWithIndex on XPU currently does not support "
++            "dilation != 1. Got dilation[%d] = %d. Please use CPU device.",
++            static_cast<int>(i),
++            dilations_t[i]));
++  }
+   if (x.numel() == 0) {
+     if (out) {
+       Full<T, Context>(dev_ctx, out->dims(), NAN, out);
+diff --git a/paddle/phi/ops/yaml/backward.yaml b/paddle/phi/ops/yaml/backward.yaml
+index dbbbec9244..8b32ed1865 100644
+--- a/paddle/phi/ops/yaml/backward.yaml
++++ b/paddle/phi/ops/yaml/backward.yaml
+@@ -2374,8 +2374,8 @@
+   composite : max_grad(x, out, out_grad, axis, keepdim, reduce_all, x_grad)
+ 
+ - backward_op : max_pool2d_with_index_grad
+-  forward : max_pool2d_with_index(Tensor x, int[] kernel_size, int[] strides = {1, 1}, int[] paddings = {0, 0}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false) -> Tensor(out), Tensor(mask)
+-  args : (Tensor x, Tensor mask, Tensor out_grad, int[] kernel_size, int[] strides, int[] paddings, bool global_pooling, bool adaptive, bool ceil_mode = false)
++  forward : max_pool2d_with_index(Tensor x, int[] kernel_size, int[] strides = {1, 1}, int[] paddings = {0, 0}, int[] dilations = {1, 1}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false) -> Tensor(out), Tensor(mask)
++  args : (Tensor x, Tensor mask, Tensor out_grad, int[] kernel_size, int[] strides, int[] paddings, int[] dilations, bool global_pooling, bool adaptive, bool ceil_mode = false)
+   output : Tensor(x_grad)
+   infer_meta :
+     func : MaxPoolWithIndexGradInferMeta
+@@ -2383,8 +2383,8 @@
+     func : max_pool2d_with_index_grad
+ 
+ - backward_op : max_pool3d_with_index_grad
+-  forward : max_pool3d_with_index(Tensor x, int[] kernel_size, int[] strides = {1, 1, 1}, int[] paddings = {0, 0, 0}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false) -> Tensor(out), Tensor(mask)
+-  args : (Tensor x, Tensor mask, Tensor out_grad, int[] kernel_size, int[] strides, int[] paddings, bool global_pooling, bool adaptive, bool ceil_mode = false)
++  forward : max_pool3d_with_index(Tensor x, int[] kernel_size, int[] strides = {1, 1, 1}, int[] paddings = {0, 0, 0}, int[] dilations = {1, 1, 1}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false) -> Tensor(out), Tensor(mask)
++  args : (Tensor x, Tensor mask, Tensor out_grad, int[] kernel_size, int[] strides, int[] paddings, int[] dilations, bool global_pooling, bool adaptive, bool ceil_mode = false)
+   output : Tensor(x_grad)
+   infer_meta :
+     func : MaxPoolWithIndexGradInferMeta
+diff --git a/paddle/phi/ops/yaml/ops.yaml b/paddle/phi/ops/yaml/ops.yaml
+index 353d7a3159..dba0ef93b7 100644
+--- a/paddle/phi/ops/yaml/ops.yaml
++++ b/paddle/phi/ops/yaml/ops.yaml
+@@ -3640,7 +3640,7 @@
+   interfaces : paddle::dialect::InferSymbolicShapeInterface, paddle::dialect::LayoutTransformationInterface
+ 
+ - op : max_pool2d_with_index
+-  args : (Tensor x, int[] kernel_size, int[] strides= {1, 1}, int[] paddings = {0, 0}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false)
++  args : (Tensor x, int[] kernel_size, int[] strides= {1, 1}, int[] paddings = {0, 0}, int[] dilations = {1, 1}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false)
+   output : Tensor(out), Tensor(mask)
+   infer_meta :
+     func : MaxPoolWithIndexInferMeta
+@@ -3650,7 +3650,7 @@
+   interfaces : paddle::dialect::InferSymbolicShapeInterface, paddle::dialect::LayoutTransformationInterface
+ 
+ - op : max_pool3d_with_index
+-  args : (Tensor x, int[] kernel_size, int[] strides = {1, 1, 1}, int[] paddings = {0, 0, 0}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false)
++  args : (Tensor x, int[] kernel_size, int[] strides = {1, 1, 1}, int[] paddings = {0, 0, 0}, int[] dilations = {1, 1, 1}, bool global_pooling = false, bool adaptive = false, bool ceil_mode = false)
+   output : Tensor(out), Tensor(mask)
+   infer_meta :
+     func : MaxPoolWithIndexInferMeta
 diff --git a/python/paddle/nn/functional/pooling.py b/python/paddle/nn/functional/pooling.py
-index 5480448b32..af1a14111a 100755
+index 1988a424ac..af1a14111a 100755
 --- a/python/paddle/nn/functional/pooling.py
 +++ b/python/paddle/nn/functional/pooling.py
 @@ -26,6 +26,7 @@ from paddle.base.framework import (
@@ -10,7 +1001,7 @@ index 5480448b32..af1a14111a 100755
      param_one_alias,
      param_two_alias,
  )
-@@ -573,14 +574,15 @@ def avg_pool3d(
+@@ -573,6 +574,7 @@ def avg_pool3d(
          )
  
  
@@ -18,21 +1009,15 @@ index 5480448b32..af1a14111a 100755
  def max_pool1d(
      x: Tensor,
      kernel_size: Size1,
-     stride: Size1 | None = None,
+@@ -580,6 +582,7 @@ def max_pool1d(
      padding: _PaddingSizeMode | Size1 | Size2 = 0,
--    dilation: Size1 = 1,
      return_mask: bool = False,
      ceil_mode: bool = False,
 +    dilation: Size1 = 1,
      name: str | None = None,
  ) -> Tensor:
      """
-@@ -602,11 +604,11 @@ def max_pool1d(
-             4. A list[int] or tuple(int) whose length is 2. It has the form [pad_before, pad_after].
-             5. A list or tuple of pairs of integers. It has the form [[pad_before, pad_after], [pad_before, pad_after], ...]. Note that, the batch dimension and channel dimension should be [0,0] or (0,0).
-             The default value is 0.
--        dilation (int|list|tuple): The dilation size. If dilation size is a tuple or list,
--            it must contain an integer. Default: 1.
+@@ -604,6 +607,8 @@ def max_pool1d(
          return_mask (bool): Whether return the max indices along with the outputs. default is `False`.
          ceil_mode (bool): Whether to use the ceil function to calculate output height and width. False is the default.
              If it is set to False, the floor function will be used. Default False.
@@ -41,7 +1026,61 @@ index 5480448b32..af1a14111a 100755
          name(str|None, optional): For detailed information, please refer
                               to :ref:`api_guide_Name`. Usually name is no need to set and
                               None by default.
-@@ -1164,14 +1166,15 @@ def max_unpool3d(
+@@ -635,6 +640,8 @@ def max_pool1d(
+         stride = kernel_size
+     else:
+         stride = [1, *convert_to_list(stride, 1, "pool_stride")]
++    dilation_list = convert_to_list(dilation, 1, "dilation")
++    dilation = [1, *dilation_list]
+ 
+     padding, padding_algorithm = _update_padding_nd(
+         padding, 1, ceil_mode=ceil_mode
+@@ -643,10 +650,21 @@ def max_pool1d(
+     # use 2d to implement 1d should expand padding in advance.
+     padding = _expand_low_nd_padding(padding)
+ 
++    # Check if dilation is non-trivial (not all ones)
++    has_dilation = any(d != 1 for d in dilation_list)
++
+     if in_dynamic_or_pir_mode():
+-        if return_mask:
++        if return_mask or has_dilation:
++            # Use max_pool2d_with_index when return_mask=True or dilation != 1
+             pool_out = _C_ops.max_pool2d_with_index(
+-                x, kernel_size, stride, padding, False, False, ceil_mode
++                x,
++                kernel_size,
++                stride,
++                padding,
++                dilation,
++                False,
++                False,
++                ceil_mode,
+             )
+             return (
+                 (squeeze(pool_out[0], [2]), squeeze(pool_out[1], [2]))
+@@ -671,7 +689,11 @@ def max_pool1d(
+ 
+     else:
+         check_variable_and_dtype(x, 'x', ['float32', 'float64'], 'max_pool1d')
+-        op_type = 'max_pool2d_with_index' if return_mask else "pool2d"
++        op_type = (
++            'max_pool2d_with_index'
++            if (return_mask or has_dilation)
++            else "pool2d"
++        )
+         helper = LayerHelper(op_type, **locals())
+         dtype = helper.input_dtype(input_param_name='x')
+         pool_out = helper.create_variable_for_type_inference(dtype)
+@@ -688,6 +710,7 @@ def max_pool1d(
+                 "global_pooling": False,
+                 "strides": stride,
+                 "paddings": padding,
++                "dilations": dilation,
+                 "padding_algorithm": padding_algorithm,
+                 "use_cudnn": True,
+                 "ceil_mode": ceil_mode,
+@@ -1143,6 +1166,7 @@ def max_unpool3d(
      return unpool_out
  
  
@@ -49,31 +1088,100 @@ index 5480448b32..af1a14111a 100755
  def max_pool2d(
      x: Tensor,
      kernel_size: Size2,
-     stride: Size2 | None = None,
+@@ -1150,6 +1174,7 @@ def max_pool2d(
      padding: _PaddingSizeMode | Size2 | Size4 = 0,
--    dilation: Size2 = 1,
      return_mask: bool = False,
      ceil_mode: bool = False,
 +    dilation: Size2 = 1,
      data_format: DataLayout2D = 'NCHW',
      name: str | None = None,
  ) -> Tensor:
-@@ -1198,11 +1201,12 @@ def max_pool2d(
+@@ -1176,8 +1201,12 @@ def max_pool2d(
              4. A list[int] or tuple(int) whose length is 4. [pad_height_top, pad_height_bottom, pad_width_left, pad_width_right] whose value means the padding size of each side.
              5. A list or tuple of pairs of integers. It has the form [[pad_before, pad_after], [pad_before, pad_after], ...]. Note that, the batch dimension and channel dimension should be [0,0] or (0,0).
              The default value is 0.
-+        return_mask (bool): Whether to return the max indices along with the outputs. Default False, only support `"NCHW"` data format
+-        ceil_mode (bool): when True, will use `ceil` instead of `floor` to compute the output shape
+         return_mask (bool): Whether to return the max indices along with the outputs. Default False, only support `"NCHW"` data format
 +            Alias: ``return_indices``.
 +        ceil_mode (bool): when True, will use `ceil` instead of `floor` to compute the output shape
-         dilation (int|list|tuple): The dilation size. If dilation size is a tuple or list,
-             it must contain two integers, (dilation_Height, dilation_Width).
-             Otherwise, the dilation size will be a square of an int. Default: 1.
--        ceil_mode (bool): when True, will use `ceil` instead of `floor` to compute the output shape
--        return_mask (bool): Whether to return the max indices along with the outputs. Default False, only support `"NCHW"` data format
++        dilation (int|list|tuple): The dilation size. If dilation size is a tuple or list,
++            it must contain two integers, (dilation_Height, dilation_Width).
++            Otherwise, the dilation size will be a square of an int. Default: 1.
          data_format (string): The data format of the input and output data. An optional string from: `"NCHW"`, `"NHWC"`.
                          The default is `"NCHW"`. When it is `"NCHW"`, the data is stored in the order of:
                          `[batch_size, input_channels, input_height, input_width]`.
-@@ -1358,14 +1362,15 @@ def max_pool2d(
+@@ -1204,6 +1233,8 @@ def max_pool2d(
+             paddle.Size([1, 3, 16, 16])
+             >>> print(max_indices.shape)
+             paddle.Size([1, 3, 16, 16])
++            >>> # with dilation
++            >>> out, max_indices = F.max_pool2d(x, kernel_size=3, stride=1, padding=1, dilation=2, return_mask=True)
+     """
+ 
+     kernel_size = convert_to_list(kernel_size, 2, 'pool_size')
+@@ -1211,6 +1242,7 @@ def max_pool2d(
+         stride = kernel_size
+     else:
+         stride = convert_to_list(stride, 2, 'pool_stride')
++    dilation = convert_to_list(dilation, 2, 'dilation')
+ 
+     if data_format not in ["NCHW", "NHWC"]:
+         raise ValueError(
+@@ -1229,10 +1261,30 @@ def max_pool2d(
+             "When setting return_mask to true, data_format must be set to NCHW in API:max_pool2d"
+         )
+ 
++    # Check if dilation is non-trivial (not all ones)
++    dilation = (
++        dilation if isinstance(dilation, (list, tuple)) else [dilation] * 2
++    )
++    has_dilation = any(d != 1 for d in dilation)
++
++    # When dilation != 1, must use max_pool2d_with_index (pool2d doesn't support dilation)
++    if has_dilation and data_format == "NHWC":
++        raise ValueError(
++            "When dilation != 1, data_format must be set to NCHW in API:max_pool2d"
++        )
++
+     if in_dynamic_or_pir_mode():
+-        if return_mask:
++        if return_mask or has_dilation:
++            # Use max_pool2d_with_index when return_mask=True or dilation != 1
+             output = _C_ops.max_pool2d_with_index(
+-                x, kernel_size, stride, padding, False, False, ceil_mode
++                x,
++                kernel_size,
++                stride,
++                padding,
++                dilation,
++                False,
++                False,
++                ceil_mode,
+             )
+             return output if return_mask else output[0]
+         else:
+@@ -1251,7 +1303,11 @@ def max_pool2d(
+             )
+ 
+     else:
+-        op_type = 'max_pool2d_with_index' if return_mask else "pool2d"
++        op_type = (
++            'max_pool2d_with_index'
++            if (return_mask or has_dilation)
++            else "pool2d"
++        )
+         helper = LayerHelper(op_type, **locals())
+         check_variable_and_dtype(
+             x, 'x', ['float16', 'uint16', 'float32', 'float64'], 'max_pool2d'
+@@ -1273,6 +1329,7 @@ def max_pool2d(
+                     "global_pooling": False,
+                     "strides": stride,
+                     "paddings": padding,
++                    "dilations": dilation,
+                     "padding_algorithm": padding_algorithm,
+                     "use_cudnn": True,
+                     "ceil_mode": ceil_mode,
+@@ -1305,6 +1362,7 @@ def max_pool2d(
              return pool_out
  
  
@@ -81,32 +1189,124 @@ index 5480448b32..af1a14111a 100755
  def max_pool3d(
      x: Tensor,
      kernel_size: Size3,
-     stride: Size3 | None = None,
+@@ -1312,6 +1370,7 @@ def max_pool3d(
      padding: _PaddingSizeMode | Size3 | Size6 = 0,
--    dilation: Size3 = 1,
      return_mask: bool = False,
      ceil_mode: bool = False,
 +    dilation: Size3 = 1,
      data_format: DataLayout3D = 'NCDHW',
      name: str | None = None,
  ) -> Tensor:
-@@ -1390,11 +1395,12 @@ def max_pool3d(
+@@ -1336,8 +1395,12 @@ def max_pool3d(
              4. A list[int] or tuple(int) whose length is 6. [pad_depth_front, pad_depth_back, pad_height_top, pad_height_bottom, pad_width_left, pad_width_right] whose value means the padding size of each side.
              5. A list or tuple of pairs of integers. It has the form [[pad_before, pad_after], [pad_before, pad_after], ...]. Note that, the batch dimension and channel dimension should be [0,0] or (0,0).
              The default value is 0.
-+        return_mask (bool): Whether to return the max indices along with the outputs. Default False. Only support "NDCHW" data_format.
+-        ceil_mode (bool): ${ceil_mode_comment}
+         return_mask (bool): Whether to return the max indices along with the outputs. Default False. Only support "NDCHW" data_format.
 +            Alias: ``return_indices``.
 +        ceil_mode (bool): ${ceil_mode_comment}
-         dilation (int|list|tuple): The dilation size. If dilation size is a tuple or list,
-             it must contain three integers, (dilation_Depth, dilation_Height, dilation_Width).
-             Otherwise, the dilation size will be a cube of an int. Default: 1.
--        ceil_mode (bool): ${ceil_mode_comment}
--        return_mask (bool): Whether to return the max indices along with the outputs. Default False. Only support "NDCHW" data_format.
++        dilation (int|list|tuple): The dilation size. If dilation size is a tuple or list,
++            it must contain three integers, (dilation_Depth, dilation_Height, dilation_Width).
++            Otherwise, the dilation size will be a cube of an int. Default: 1.
          data_format (string): The data format of the input and output data. An optional string from: `"NCDHW"`, `"NDHWC"`.
                          The default is `"NCDHW"`. When it is `"NCDHW"`, the data is stored in the order of:
                          `[batch_size, input_channels, input_depth, input_height, input_width]`.
+@@ -1374,6 +1437,7 @@ def max_pool3d(
+         stride = kernel_size
+     else:
+         stride = convert_to_list(stride, 3, 'pool_stride')
++    dilation = convert_to_list(dilation, 3, 'dilation')
+ 
+     channel_last = _channel_last(data_format, 3)
+ 
+@@ -1386,10 +1450,30 @@ def max_pool3d(
+             "When setting return_mask to true, data_format must be set to NCDHW in API:max_pool3d"
+         )
+ 
++    # Check if dilation is non-trivial (not all ones)
++    dilation = (
++        dilation if isinstance(dilation, (list, tuple)) else [dilation] * 3
++    )
++    has_dilation = any(d != 1 for d in dilation)
++
++    # When dilation != 1, must use max_pool3d_with_index (pool3d doesn't support dilation)
++    if has_dilation and data_format == "NDHWC":
++        raise ValueError(
++            "When dilation != 1, data_format must be set to NCDHW in API:max_pool3d"
++        )
++
+     if in_dynamic_or_pir_mode():
+-        if return_mask:
++        if return_mask or has_dilation:
++            # Use max_pool3d_with_index when return_mask=True or dilation != 1
+             output = _C_ops.max_pool3d_with_index(
+-                x, kernel_size, stride, padding, False, False, ceil_mode
++                x,
++                kernel_size,
++                stride,
++                padding,
++                dilation,
++                False,
++                False,
++                ceil_mode,
+             )
+             return output if return_mask else output[0]
+         else:
+@@ -1408,7 +1492,11 @@ def max_pool3d(
+             )
+ 
+     else:
+-        op_type = "max_pool3d_with_index" if return_mask else "pool3d"
++        op_type = (
++            "max_pool3d_with_index"
++            if (return_mask or has_dilation)
++            else "pool3d"
++        )
+         helper = LayerHelper(op_type, **locals())
+         check_variable_and_dtype(
+             x, 'x', ['float16', 'uint16', 'float32', 'float64'], 'max_pool3d'
+@@ -1428,6 +1516,7 @@ def max_pool3d(
+                 "global_pooling": False,
+                 "strides": stride,
+                 "paddings": padding,
++                "dilations": dilation,
+                 "padding_algorithm": padding_algorithm,
+                 "use_cudnn": True,
+                 "ceil_mode": ceil_mode,
+@@ -1863,7 +1952,7 @@ def adaptive_max_pool1d(
+     x = unsqueeze(x, [2])
+     if in_dynamic_or_pir_mode():
+         pool_out = _C_ops.max_pool2d_with_index(
+-            x, pool_size, [1, 1], [0, 0], False, True, False
++            x, pool_size, [1, 1], [0, 0], [1, 1], False, True, False
+         )
+         return (
+             (squeeze(pool_out[0], [2]), squeeze(pool_out[1], [2]))
+@@ -1963,7 +2052,7 @@ def adaptive_max_pool2d(
+             output_size[1] = in_w
+     if in_dynamic_or_pir_mode():
+         pool_out = _C_ops.max_pool2d_with_index(
+-            x, output_size, [1, 1], [0, 0], False, True, False
++            x, output_size, [1, 1], [0, 0], [1, 1], False, True, False
+         )
+         return pool_out if return_mask else pool_out[0]
+     else:
+@@ -2059,9 +2148,11 @@ def adaptive_max_pool3d(
+             output_size[2] = in_w
+ 
+     if in_dynamic_or_pir_mode():
+-        # By default, strides is [1,1,1] and paddings is [0, 0, 0]
++        # By default, strides is [1, 1, 1]
++        # paddings is [0, 0, 0]
++        # dilations is [1, 1, 1]
+         pool_out = _C_ops.max_pool3d_with_index(
+-            x, output_size, [1, 1, 1], [0, 0, 0], False, True, False
++            x, output_size, [1, 1, 1], [0, 0, 0], [1, 1, 1], False, True, False
+         )
+         return pool_out if return_mask else pool_out[0]
+     else:
 diff --git a/python/paddle/nn/layer/pooling.py b/python/paddle/nn/layer/pooling.py
-index 9065c2fa85..0d0efbcf0c 100755
+index ae21a05043..0d0efbcf0c 100755
 --- a/python/paddle/nn/layer/pooling.py
 +++ b/python/paddle/nn/layer/pooling.py
 @@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
@@ -117,12 +1317,65 @@ index 9065c2fa85..0d0efbcf0c 100755
      param_one_alias,
  )
  
-@@ -629,11 +630,11 @@ class MaxPool1D(Layer):
-             4. A list[int] or tuple(int) whose length is 2, It has the form [pad_before, pad_after].
-             5. A list or tuple of pairs of integers. It has the form [[pad_before, pad_after], [pad_before, pad_after], ...]. Note that, the batch dimension and channel dimension should be [0,0] or(0,0).
-             The default value is 0.
--        dilation(int|list|tuple, optional): The dilation size. If dilation size is a tuple or list,
--            it must contain an integer. Default: 1.
+@@ -97,8 +98,8 @@ class AvgPool1D(Layer):
+             >>> import paddle.nn as nn
+ 
+             >>> data = paddle.uniform([1, 3, 32], dtype="float32", min=-1, max=1)
+-            >>> AvgPool1D = nn.AvgPool1D(kernel_size=2, stride=2, padding=0)
+-            >>> pool_out = AvgPool1D(data)
++            >>> avg_pool1d = nn.AvgPool1D(kernel_size=2, stride=2, padding=0)
++            >>> pool_out = avg_pool1D(data)
+             >>> print(pool_out.shape)
+             paddle.Size([1, 3, 16])
+ 
+@@ -209,10 +210,10 @@ class AvgPool2D(Layer):
+             >>> import paddle
+             >>> import paddle.nn as nn
+ 
+-            >>> # max pool2d
++            >>> # avg pool2d
+             >>> input = paddle.uniform([1, 3, 32, 32], dtype="float32", min=-1, max=1)
+-            >>> AvgPool2D = nn.AvgPool2D(kernel_size=2, stride=2, padding=0)
+-            >>> output = AvgPool2D(input)
++            >>> avg_pool2d = nn.AvgPool2D(kernel_size=2, stride=2, padding=0)
++            >>> output = avg_pool2d(input)
+             >>> print(output.shape)
+             paddle.Size([1, 3, 16, 16])
+ 
+@@ -321,8 +322,8 @@ class AvgPool3D(Layer):
+ 
+             >>> # avg pool3d
+             >>> input = paddle.uniform([1, 2, 3, 32, 32], dtype="float32", min=-1, max=1)
+-            >>> AvgPool3D = nn.AvgPool3D(kernel_size=2, stride=2, padding=0)
+-            >>> output = AvgPool3D(input)
++            >>> avg_pool3d = nn.AvgPool3D(kernel_size=2, stride=2, padding=0)
++            >>> output = avg_pool3d(input)
+             >>> print(output.shape)
+             paddle.Size([1, 2, 1, 16, 16])
+ 
+@@ -430,8 +431,8 @@ class LPPool1D(Layer):
+             >>> import paddle.nn as nn
+ 
+             >>> data = paddle.uniform([1, 3, 32], dtype="float32", min=-1, max=1)
+-            >>> LPPool1D = nn.LPPool1D(norm_type=2, kernel_size=2, stride=2, padding=0)
+-            >>> pool_out = LPPool1D(data)
++            >>> lp_pool1d = nn.LPPool1D(norm_type=2, kernel_size=2, stride=2, padding=0)
++            >>> pool_out = lp_pool1d(data)
+             >>> print(pool_out.shape)
+             paddle.Size([1, 3, 16])
+ 
+@@ -547,8 +548,8 @@ class LPPool2D(Layer):
+ 
+             >>> # lp pool2d
+             >>> input = paddle.uniform([1, 3, 32, 32], dtype="float32", min=-1, max=1)
+-            >>> LPPool2D = nn.LPPool2D(norm_type=2, kernel_size=2, stride=2, padding=0)
+-            >>> output = LPPool2D(input)
++            >>> lp_pool2d = nn.LPPool2D(norm_type=2, kernel_size=2, stride=2, padding=0)
++            >>> output = lp_pool2d(input)
+             >>> print(output.shape)
+             paddle.Size([1, 3, 16, 16])
+ 
+@@ -632,6 +633,8 @@ class MaxPool1D(Layer):
          return_mask(bool, optional): Whether return the max indices along with the outputs. default is `False`.
          ceil_mode(bool, optional): Whether to use the ceil function to calculate output height and width.
              False is the default. If it is set to False, the floor function will be used. Default False.
@@ -131,11 +1384,35 @@ index 9065c2fa85..0d0efbcf0c 100755
          name(str|None, optional): For detailed information, please refer to :ref:`api_guide_Name`.
              Usually name is no need to set and None by default.
      Returns:
-@@ -674,40 +675,41 @@ class MaxPool1D(Layer):
+@@ -651,18 +654,22 @@ class MaxPool1D(Layer):
+             >>> import paddle.nn as nn
+ 
+             >>> data = paddle.uniform([1, 3, 32], dtype="float32", min=-1, max=1)
+-            >>> MaxPool1D = nn.MaxPool1D(kernel_size=2, stride=2, padding=0)
+-            >>> pool_out = MaxPool1D(data)
++            >>> max_pool1d = nn.MaxPool1D(kernel_size=2, stride=2, padding=0)
++            >>> pool_out = max_pool1d(data)
+             >>> print(pool_out.shape)
+             paddle.Size([1, 3, 16])
+ 
+-            >>> MaxPool1D = nn.MaxPool1D(kernel_size=2, stride=2, padding=0, return_mask=True)
+-            >>> pool_out, indices = MaxPool1D(data)
++            >>> max_pool1d = nn.MaxPool1D(kernel_size=2, stride=2, padding=0, return_mask=True)
++            >>> pool_out, indices = max_pool1d(data)
+             >>> print(pool_out.shape)
+             paddle.Size([1, 3, 16])
+             >>> print(indices.shape)
+             paddle.Size([1, 3, 16])
+ 
++            >>> max_pool1d = nn.MaxPool1D(kernel_size=2, stride=2, padding=0, dilation=2)
++            >>> pool_out = max_pool1d(data)
++            >>> print(pool_out.shape)
++            paddle.Size([1, 3, 15])
+     """
+ 
      kernel_size: Size1
-     stride: Size1 | None
+@@ -670,8 +677,10 @@ class MaxPool1D(Layer):
      padding: _PaddingSizeMode | Size1 | Size2
--    dilation: Size1
      return_mask: bool
      ceil_mode: bool
 +    dilation: Size1
@@ -145,19 +1422,16 @@ index 9065c2fa85..0d0efbcf0c 100755
      def __init__(
          self,
          kernel_size: Size1,
-         stride: Size1 | None = None,
+@@ -679,6 +688,7 @@ class MaxPool1D(Layer):
          padding: _PaddingSizeMode | Size1 | Size2 = 0,
--        dilation: Size1 = 1,
          return_mask: bool = False,
          ceil_mode: bool = False,
 +        dilation: Size1 = 1,
          name: str | None = None,
      ) -> None:
          super().__init__()
-         self.kernel_size = kernel_size
-         self.stride = stride
+@@ -687,22 +697,24 @@ class MaxPool1D(Layer):
          self.padding = padding
--        self.dilation = dilation
          self.ceil_mode = ceil_mode
          self.return_mask = return_mask
 +        self.dilation = dilation
@@ -169,7 +1443,6 @@ index 9065c2fa85..0d0efbcf0c 100755
 -            self.kernel_size,
 -            self.stride,
 -            self.padding,
--            self.dilation,
 -            self.return_mask,
 -            self.ceil_mode,
 -            self.name,
@@ -184,25 +1457,65 @@ index 9065c2fa85..0d0efbcf0c 100755
          )
          return out
  
-@@ -753,11 +755,11 @@ class MaxPool2D(Layer):
+     def extra_repr(self) -> str:
+-        return 'kernel_size={kernel_size}, stride={stride}, padding={padding}'.format(
++        return 'kernel_size={kernel_size}, stride={stride}, padding={padding}, dilation={dilation}'.format(
+             **self.__dict__
+         )
+ 
+@@ -726,7 +738,7 @@ class MaxPool2D(Layer):
+         ..  math::
+ 
+             Output(N_i, C_j, h, w) = \max_{m=0, \ldots, ksize[0] -1} \max_{n=0, \ldots, ksize[1]-1}
+-                Input(N_i, C_j, stride[0] \times h + m, stride[1] \times w + n)
++                Input(N_i, C_j, stride[0] \times h + m * dilation[0], stride[1] \times w + n * dilation[1])
+ 
+     Parameters:
+         kernel_size(int|list|tuple): The pool kernel size. If pool kernel size is a tuple or list,
+@@ -743,8 +755,11 @@ class MaxPool2D(Layer):
              4. A list[int] or tuple(int) whose length is \4. [pad_height_top, pad_height_bottom, pad_width_left, pad_width_right] whose value means the padding size of each side.
              5. A list or tuple of pairs of integers. It has the form [[pad_before, pad_after], [pad_before, pad_after], ...]. Note that, the batch dimension and channel dimension should be [0,0] or (0,0).
              The default value is 0.
-+        return_mask(bool, optional): Whether to return the max indices along with the outputs.
-+        ceil_mode(bool, optional): when True, will use `ceil` instead of `floor` to compute the output shape
-         dilation(int|list|tuple, optional): The dilation size. If dilation is a tuple or list, it must
-             contain two integers, (dilation_Height, dilation_Width). Otherwise, the dilation size
-             will be a square of an int. Default 1.
 -        ceil_mode(bool, optional): when True, will use `ceil` instead of `floor` to compute the output shape
--        return_mask(bool, optional): Whether to return the max indices along with the outputs.
+         return_mask(bool, optional): Whether to return the max indices along with the outputs.
++        ceil_mode(bool, optional): when True, will use `ceil` instead of `floor` to compute the output shape
++        dilation(int|list|tuple, optional): The dilation size. If dilation is a tuple or list, it must
++            contain two integers, (dilation_Height, dilation_Width). Otherwise, the dilation size
++            will be a square of an int. Default 1.
          data_format(str, optional): The data format of the input and output data. An optional string from: `"NCHW"`, `"NHWC"`.
              The default is `"NCHW"`. When it is `"NCHW"`, the data is stored in the order of:
              `[batch_size, input_channels, input_height, input_width]`.
-@@ -804,20 +806,21 @@ class MaxPool2D(Layer):
+@@ -768,18 +783,24 @@ class MaxPool2D(Layer):
+ 
+             >>> # max pool2d
+             >>> input = paddle.uniform([1, 3, 32, 32], dtype="float32", min=-1, max=1)
+-            >>> MaxPool2D = nn.MaxPool2D(kernel_size=2, stride=2, padding=0)
+-            >>> output = MaxPool2D(input)
++            >>> max_pool2d = nn.MaxPool2D(kernel_size=2, stride=2, padding=0)
++            >>> output = max_pool2d(input)
+             >>> print(output.shape)
+             paddle.Size([1, 3, 16, 16])
+ 
+             >>> # for return_mask=True
+-            >>> MaxPool2D = nn.MaxPool2D(kernel_size=2, stride=2, padding=0, return_mask=True)
+-            >>> output, max_indices = MaxPool2D(input)
++            >>> max_pool2d = nn.MaxPool2D(kernel_size=2, stride=2, padding=0, return_mask=True)
++            >>> output, max_indices = max_pool2d(input)
+             >>> print(output.shape)
+             paddle.Size([1, 3, 16, 16])
+             >>> print(max_indices.shape)
+             paddle.Size([1, 3, 16, 16])
++
++            >>> # for dilation (dilated max pooling)
++            >>> max_pool2d = nn.MaxPool2D(kernel_size=2, stride=2, padding=0, dilation=2)
++            >>> output = max_pool2d(input)
++            >>> print(output.shape)
++            paddle.Size([1, 3, 15, 15])
+     """
+ 
      kernel_size: Size2
-     stride: Size2 | None
+@@ -787,9 +808,11 @@ class MaxPool2D(Layer):
      padding: _PaddingSizeMode | Size2 | Size4
--    dilation: Size2
      return_mask: bool
      ceil_mode: bool
 +    dilation: Size2
@@ -213,20 +1526,16 @@ index 9065c2fa85..0d0efbcf0c 100755
      def __init__(
          self,
          kernel_size: Size2,
-         stride: Size2 | None = None,
+@@ -797,6 +820,7 @@ class MaxPool2D(Layer):
          padding: _PaddingSizeMode | Size2 | Size4 = 0,
--        dilation: Size2 = 1,
          return_mask: bool = False,
          ceil_mode: bool = False,
 +        dilation: Size2 = 1,
          data_format: DataLayout2D = 'NCHW',
          name: str | None = None,
      ) -> None:
-@@ -825,21 +828,21 @@ class MaxPool2D(Layer):
-         self.ksize = kernel_size
-         self.stride = stride
+@@ -806,23 +830,25 @@ class MaxPool2D(Layer):
          self.padding = padding
--        self.dilation = dilation
          self.return_mask = return_mask
          self.ceil_mode = ceil_mode
 +        self.dilation = dilation
@@ -240,34 +1549,63 @@ index 9065c2fa85..0d0efbcf0c 100755
              kernel_size=self.ksize,
              stride=self.stride,
              padding=self.padding,
--            dilation=self.dilation,
              return_mask=self.return_mask,
              ceil_mode=self.ceil_mode,
 +            dilation=self.dilation,
              data_format=self.data_format,
              name=self.name,
          )
-@@ -873,13 +876,11 @@ class MaxPool3D(Layer):
+ 
+     def extra_repr(self) -> str:
+-        return 'kernel_size={ksize}, stride={stride}, padding={padding}'.format(
++        return 'kernel_size={ksize}, stride={stride}, padding={padding}, dilation={dilation}'.format(
+             **self.__dict__
+         )
+ 
+@@ -850,8 +876,11 @@ class MaxPool3D(Layer):
              4. A list[int] or tuple(int) whose length is \6. [pad_depth_front, pad_depth_back, pad_height_top, pad_height_bottom, pad_width_left, pad_width_right] whose value means the padding size of each side.
              5. A list or tuple of pairs of integers. It has the form [[pad_before, pad_after], [pad_before, pad_after], ...]. Note that, the batch dimension and channel dimension should be [0,0] or (0,0).
              The default value is 0.
-+        return_mask(bool, optional): Whether to return the max indices along with the outputs.
-+        ceil_mode(bool, optional): ${ceil_mode_comment}
-         dilation(int|list|tuple, optional): The dilation size. If dilation is a tuple or list, it must
-             contain three integers, (dilation_Depth, dilation_Height, dilation_Width). Otherwise, the dilation size
-             will be a cube of an int. Default 1.
--            Note: dilation is only supported on CPU currently. When dilation is not 1,
--            return_mask must be True.
 -        ceil_mode(bool, optional): ${ceil_mode_comment}
--        return_mask(bool, optional): Whether to return the max indices along with the outputs.
+         return_mask(bool, optional): Whether to return the max indices along with the outputs.
++        ceil_mode(bool, optional): ${ceil_mode_comment}
++        dilation(int|list|tuple, optional): The dilation size. If dilation is a tuple or list, it must
++            contain three integers, (dilation_Depth, dilation_Height, dilation_Width). Otherwise, the dilation size
++            will be a cube of an int. Default 1.
          data_format(str, optional): The data format of the input and output data. An optional string from: `"NCDHW"`,
              `"NDHWC"`. The default is `"NCDHW"`. When it is `"NCDHW"`, the data is stored in the order of:
              `[batch_size, input_channels, input_depth, input_height, input_width]`.
-@@ -927,20 +928,21 @@ class MaxPool3D(Layer):
+@@ -876,18 +905,24 @@ class MaxPool3D(Layer):
+ 
+             >>> # max pool3d
+             >>> input = paddle.uniform([1, 2, 3, 32, 32], dtype="float32", min=-1, max=1)
+-            >>> MaxPool3D = nn.MaxPool3D(kernel_size=2, stride=2, padding=0)
+-            >>> output = MaxPool3D(input)
++            >>> max_pool3d = nn.MaxPool3D(kernel_size=2, stride=2, padding=0)
++            >>> output = max_pool3d(input)
+             >>> print(output.shape)
+             paddle.Size([1, 2, 1, 16, 16])
+ 
+             >>> # for return_mask=True
+-            >>> MaxPool3D = nn.MaxPool3D(kernel_size=2, stride=2, padding=0, return_mask=True)
+-            >>> output, max_indices = MaxPool3D(input)
++            >>> max_pool3d = nn.MaxPool3D(kernel_size=2, stride=2, padding=0, return_mask=True)
++            >>> output, max_indices = max_pool3d(input)
+             >>> print(output.shape)
+             paddle.Size([1, 2, 1, 16, 16])
+             >>> print(max_indices.shape)
+             paddle.Size([1, 2, 1, 16, 16])
++
++            >>> # for dilation (dilated max pooling)
++            >>> max_pool3d = nn.MaxPool3D(kernel_size=2, stride=2, padding=0, dilation=2)
++            >>> output = max_pool3d(input)
++            >>> print(output.shape)
++            paddle.Size([1, 2, 1, 15, 15])
+     """
+ 
      kernel_size: Size3
-     stride: Size3 | None
+@@ -895,9 +930,11 @@ class MaxPool3D(Layer):
      padding: _PaddingSizeMode | Size3 | Size6
--    dilation: Size3
      return_mask: bool
      ceil_mode: bool
 +    dilation: Size3
@@ -278,20 +1616,16 @@ index 9065c2fa85..0d0efbcf0c 100755
      def __init__(
          self,
          kernel_size: Size3,
-         stride: Size3 | None = None,
+@@ -905,6 +942,7 @@ class MaxPool3D(Layer):
          padding: _PaddingSizeMode | Size3 | Size6 = 0,
--        dilation: Size3 = 1,
          return_mask: bool = False,
          ceil_mode: bool = False,
 +        dilation: Size3 = 1,
          data_format: DataLayout3D = 'NCDHW',
          name: str | None = None,
      ) -> None:
-@@ -948,21 +950,21 @@ class MaxPool3D(Layer):
-         self.ksize = kernel_size
-         self.stride = stride
+@@ -914,23 +952,25 @@ class MaxPool3D(Layer):
          self.padding = padding
--        self.dilation = dilation
          self.return_mask = return_mask
          self.ceil_mode = ceil_mode
 +        self.dilation = dilation
@@ -305,13 +1639,126 @@ index 9065c2fa85..0d0efbcf0c 100755
              kernel_size=self.ksize,
              stride=self.stride,
              padding=self.padding,
--            dilation=self.dilation,
              return_mask=self.return_mask,
              ceil_mode=self.ceil_mode,
 +            dilation=self.dilation,
              data_format=self.data_format,
              name=self.name,
          )
+ 
+     def extra_repr(self) -> str:
+-        return 'kernel_size={ksize}, stride={stride}, padding={padding}'.format(
++        return 'kernel_size={ksize}, stride={stride}, padding={padding}, dilation={dilation}'.format(
+             **self.__dict__
+         )
+ 
+@@ -980,8 +1020,8 @@ class AdaptiveAvgPool1D(Layer):
+             >>> import paddle.nn as nn
+ 
+             >>> data = paddle.uniform([1, 3, 32], dtype="float32", min=-1, max=1)
+-            >>> AdaptiveAvgPool1D = nn.AdaptiveAvgPool1D(output_size=16)
+-            >>> pool_out = AdaptiveAvgPool1D(data)
++            >>> adaptive_avg_pool1d = nn.AdaptiveAvgPool1D(output_size=16)
++            >>> pool_out = adaptive_avg_pool1d(data)
+             >>> print(pool_out.shape)
+             paddle.Size([1, 3, 16])
+     """
+@@ -1261,14 +1301,14 @@ class AdaptiveMaxPool1D(Layer):
+             >>> import paddle.nn as nn
+ 
+             >>> data = paddle.uniform([1, 3, 32], dtype="float32", min=-1, max=1)
+-            >>> AdaptiveMaxPool1D = nn.AdaptiveMaxPool1D(output_size=16)
+-            >>> pool_out = AdaptiveMaxPool1D(data)
++            >>> adaptive_max_pool1d = nn.AdaptiveMaxPool1D(output_size=16)
++            >>> pool_out = adaptive_max_pool1d(data)
+             >>> print(pool_out.shape)
+             paddle.Size([1, 3, 16])
+ 
+             >>> # for return_mask = true
+-            >>> AdaptiveMaxPool1D = nn.AdaptiveMaxPool1D(output_size=16, return_mask=True)
+-            >>> pool_out, indices = AdaptiveMaxPool1D(data)
++            >>> adaptive_max_pool1d = nn.AdaptiveMaxPool1D(output_size=16, return_mask=True)
++            >>> pool_out, indices = adaptive_max_pool1d(data)
+             >>> print(pool_out.shape)
+             paddle.Size([1, 3, 16])
+             >>> print(indices.shape)
+@@ -1570,8 +1610,8 @@ class MaxUnPool1D(Layer):
+             paddle.Size([1, 3, 8])
+             >>> print(indices.shape)
+             paddle.Size([1, 3, 8])
+-            >>> Unpool1D = paddle.nn.MaxUnPool1D(kernel_size=2, padding=0)
+-            >>> unpool_out = Unpool1D(pool_out, indices)
++            >>> unpool1d = paddle.nn.MaxUnPool1D(kernel_size=2, padding=0)
++            >>> unpool_out = unpool1d(pool_out, indices)
+             >>> print(unpool_out.shape)
+             paddle.Size([1, 3, 16])
+ 
+@@ -1687,8 +1727,8 @@ class MaxUnPool2D(Layer):
+             paddle.Size([1, 1, 3, 3])
+             >>> print(indices.shape)
+             paddle.Size([1, 1, 3, 3])
+-            >>> Unpool2D = paddle.nn.MaxUnPool2D(kernel_size=2, padding=0)
+-            >>> unpool_out = Unpool2D(pool_out, indices)
++            >>> unpool2d = paddle.nn.MaxUnPool2D(kernel_size=2, padding=0)
++            >>> unpool_out = unpool2d(pool_out, indices)
+             >>> print(unpool_out.shape)
+             paddle.Size([1, 1, 6, 6])
+ 
+@@ -1805,8 +1845,8 @@ class MaxUnPool3D(Layer):
+             paddle.Size([1, 1, 2, 2, 3])
+             >>> print(indices.shape)
+             paddle.Size([1, 1, 2, 2, 3])
+-            >>> Unpool3D = paddle.nn.MaxUnPool3D(kernel_size=2, padding=0)
+-            >>> unpool_out = Unpool3D(pool_out, indices)
++            >>> unpool3d = paddle.nn.MaxUnPool3D(kernel_size=2, padding=0)
++            >>> unpool_out = unpool3d(pool_out, indices)
+             >>> print(unpool_out.shape)
+             paddle.Size([1, 1, 4, 4, 6])
+ 
+diff --git a/python/paddle/quantization/ptq.py b/python/paddle/quantization/ptq.py
+index 49039e8000..fad1957e9d 100644
+--- a/python/paddle/quantization/ptq.py
++++ b/python/paddle/quantization/ptq.py
+@@ -83,7 +83,7 @@ class PTQ(Quantization):
+                     )
+                     (2): ObserveWrapper(
+                       (_observer): AbsmaxObserverLayer()
+-                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0)
++                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0, dilation=1)
+                     )
+                     (3): QuantedConv2D(
+                       (weight_quanter): AbsmaxObserverLayer()
+@@ -95,7 +95,7 @@ class PTQ(Quantization):
+                     )
+                     (5): ObserveWrapper(
+                       (_observer): AbsmaxObserverLayer()
+-                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0)
++                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0, dilation=1)
+                     )
+                   )
+                   (fc): Sequential(
+diff --git a/python/paddle/quantization/qat.py b/python/paddle/quantization/qat.py
+index f4d540e4e5..f1db69a008 100644
+--- a/python/paddle/quantization/qat.py
++++ b/python/paddle/quantization/qat.py
+@@ -81,7 +81,7 @@ class QAT(Quantization):
+                     )
+                     (2): ObserveWrapper(
+                       (_observer): FakeQuanterWithAbsMaxObserverLayer()
+-                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0)
++                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0, dilation=1)
+                     )
+                     (3): QuantedConv2D(
+                       (weight_quanter): FakeQuanterWithAbsMaxObserverLayer()
+@@ -93,7 +93,7 @@ class QAT(Quantization):
+                     )
+                     (5): ObserveWrapper(
+                       (_observer): FakeQuanterWithAbsMaxObserverLayer()
+-                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0)
++                      (_observed): MaxPool2D(kernel_size=2, stride=2, padding=0, dilation=1)
+                     )
+                   )
+                   (fc): Sequential(
 diff --git a/python/paddle/utils/decorator_utils.py b/python/paddle/utils/decorator_utils.py
 index a0ea6726e4..155541c6d1 100644
 --- a/python/paddle/utils/decorator_utils.py
@@ -384,744 +1831,3 @@ index a0ea6726e4..155541c6d1 100644
  def use_first_signature(
      func: Callable[_InputT, _RetT],
  ) -> Callable[_InputT, _RetT]:
-diff --git a/test/legacy_test/test_max_pool_dilation.py b/test/legacy_test/test_max_pool_dilation.py
-index 635c777621..782ef7412d 100644
---- a/test/legacy_test/test_max_pool_dilation.py
-+++ b/test/legacy_test/test_max_pool_dilation.py
-@@ -246,8 +246,8 @@ class TestMaxPool1DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
- 
-         # Verify output shape
-@@ -257,6 +257,46 @@ class TestMaxPool1DDilation(unittest.TestCase):
-         self.assertEqual(list(result.shape), expected_shape)
-         self.assertEqual(list(mask.shape), expected_shape)
- 
-+    def test_max_pool1d_dilation_using_paddle_pos_args(self):
-+        """Test F.max_pool1d using paddle positional arguments."""
-+        input_np = np.random.random([2, 3, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        # Test with dilation=2
-+        result, mask = F.max_pool1d(
-+            input_tensor,
-+            3,
-+            2,
-+            1,
-+            True,  # return_mask
-+            False,  # ceil_mode
-+            2,
-+        )
-+
-+        expected_shape = [2, 3, 15]
-+        self.assertEqual(list(result.shape), expected_shape)
-+        self.assertEqual(list(mask.shape), expected_shape)
-+
-+    def test_max_pool1d_dilation_using_torch_pos_args(self):
-+        """Test F.max_pool1d using torch-like positional arguments."""
-+        input_np = np.random.random([2, 3, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        # Test with dilation=2
-+        result, mask = F.max_pool1d(
-+            input_tensor,
-+            3,
-+            2,
-+            1,
-+            2,
-+            False,  # ceil_mode
-+            True,  # return_indices
-+        )
-+
-+        expected_shape = [2, 3, 15]
-+        self.assertEqual(list(result.shape), expected_shape)
-+        self.assertEqual(list(mask.shape), expected_shape)
-+
-     def test_max_pool1d_dilation_layer(self):
-         """Test nn.MaxPool1D with dilation parameter."""
-         input_np = np.random.random([2, 3, 32]).astype("float32")
-@@ -266,8 +306,8 @@ class TestMaxPool1DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
-         result, mask = pool_layer(input_tensor)
- 
-@@ -285,8 +325,8 @@ class TestMaxPool1DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=1,
-             return_mask=True,
-+            dilation=1,
-         )
- 
-         # Without specifying dilation (should default to 1)
-@@ -320,8 +360,8 @@ class TestMaxPool1DDilation(unittest.TestCase):
-             kernel_size=ksize,
-             stride=stride,
-             padding=padding,
--            dilation=dilation,
-             return_mask=True,
-+            dilation=dilation,
-         )
- 
-         # Compare with numpy reference implementation
-@@ -357,8 +397,8 @@ class TestMaxPool1DDilation(unittest.TestCase):
-                 kernel_size=config["ksize"],
-                 stride=config["stride"],
-                 padding=config["padding"],
--                dilation=config["dilation"],
-                 return_mask=True,
-+                dilation=config["dilation"],
-             )
- 
-             expected, _ = max_pool1d_dilation_forward_naive(
-@@ -394,8 +434,8 @@ class TestMaxPool2DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
- 
-         # Verify output shape
-@@ -405,6 +445,46 @@ class TestMaxPool2DDilation(unittest.TestCase):
-         self.assertEqual(list(result.shape), expected_shape)
-         self.assertEqual(list(mask.shape), expected_shape)
- 
-+    def test_max_pool2d_dilation_using_paddle_pos_args(self):
-+        """Test F.max_pool2d using paddle positional arguments."""
-+        input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        # Test with dilation=2
-+        result, mask = F.max_pool2d(
-+            input_tensor,
-+            3,
-+            2,
-+            1,
-+            True,  # return_mask
-+            False,  # ceil_mode
-+            2,
-+        )
-+
-+        expected_shape = [2, 3, 15, 15]
-+        self.assertEqual(list(result.shape), expected_shape)
-+        self.assertEqual(list(mask.shape), expected_shape)
-+
-+    def test_max_pool2d_dilation_using_torch_pos_args(self):
-+        """Test F.max_pool2d using torch-like positional arguments."""
-+        input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        # Test with dilation=2
-+        result, mask = F.max_pool2d(
-+            input_tensor,
-+            3,
-+            2,
-+            1,
-+            2,
-+            False,  # ceil_mode
-+            True,  # return_indices
-+        )
-+
-+        expected_shape = [2, 3, 15, 15]
-+        self.assertEqual(list(result.shape), expected_shape)
-+        self.assertEqual(list(mask.shape), expected_shape)
-+
-     def test_max_pool2d_dilation_layer(self):
-         """Test nn.MaxPool2D with dilation parameter."""
-         input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-@@ -414,8 +494,8 @@ class TestMaxPool2DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
-         result, mask = pool_layer(input_tensor)
- 
-@@ -433,8 +513,8 @@ class TestMaxPool2DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=(2, 3),
-             return_mask=True,
-+            dilation=(2, 3),
-         )
- 
-         # effective_kh = 2 * (3 - 1) + 1 = 5
-@@ -455,8 +535,8 @@ class TestMaxPool2DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=1,
-             return_mask=True,
-+            dilation=1,
-         )
- 
-         # Without specifying dilation
-@@ -484,8 +564,8 @@ class TestMaxPool2DDilation(unittest.TestCase):
-             kernel_size=2,
-             stride=1,
-             padding=0,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
- 
-         # With dilation=2 and kernel=2x2, the effective kernel covers:
-@@ -536,8 +616,8 @@ class TestMaxPool2DDilation(unittest.TestCase):
-                 kernel_size=config["ksize"],
-                 stride=config["stride"],
-                 padding=config["padding"],
--                dilation=config["dilation"],
-                 return_mask=True,
-+                dilation=config["dilation"],
-             )
- 
-             expected, _ = max_pool2d_dilation_forward_naive(
-@@ -573,8 +653,8 @@ class TestMaxPool3DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
- 
-         # effective_ksize = 2 * (3 - 1) + 1 = 5
-@@ -583,6 +663,44 @@ class TestMaxPool3DDilation(unittest.TestCase):
-         expected_shape = [2, 3, 3, 7, 7]
-         self.assertEqual(list(result.shape), expected_shape)
- 
-+    def test_max_pool3d_dilation_using_paddle_pos_args(self):
-+        """Test F.max_pool3d using paddle positional arguments."""
-+        input_np = np.random.random([2, 3, 8, 16, 16]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        # Test with dilation=2
-+        result, mask = F.max_pool3d(
-+            input_tensor,
-+            3,
-+            2,
-+            1,
-+            True,  # return_mask
-+            False,  # ceil_mode
-+            2,
-+        )
-+
-+        expected_shape = [2, 3, 3, 7, 7]
-+        self.assertEqual(list(result.shape), expected_shape)
-+
-+    def test_max_pool3d_dilation_using_torch_pos_args(self):
-+        """Test F.max_pool3d using torch-like positional arguments."""
-+        input_np = np.random.random([2, 3, 8, 16, 16]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        # Test with dilation=2
-+        result, mask = F.max_pool3d(
-+            input_tensor,
-+            3,
-+            2,
-+            1,
-+            2,
-+            False,  # ceil_mode
-+            True,  # return_indices
-+        )
-+
-+        expected_shape = [2, 3, 3, 7, 7]
-+        self.assertEqual(list(result.shape), expected_shape)
-+
-     def test_max_pool3d_dilation_layer(self):
-         """Test nn.MaxPool3D with dilation parameter."""
-         input_np = np.random.random([2, 3, 8, 16, 16]).astype("float32")
-@@ -592,8 +710,8 @@ class TestMaxPool3DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
-         result, mask = pool_layer(input_tensor)
- 
-@@ -611,8 +729,8 @@ class TestMaxPool3DDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=1,
-             return_mask=True,
-+            dilation=1,
-         )
- 
-         # Without specifying dilation
-@@ -646,8 +764,8 @@ class TestMaxPool3DDilation(unittest.TestCase):
-             kernel_size=ksize,
-             stride=stride,
-             padding=padding,
--            dilation=dilation,
-             return_mask=True,
-+            dilation=dilation,
-         )
- 
-         # Compare with numpy reference
-@@ -692,8 +810,8 @@ class TestMaxPool3DDilation(unittest.TestCase):
-                 kernel_size=config["ksize"],
-                 stride=config["stride"],
-                 padding=config["padding"],
--                dilation=config["dilation"],
-                 return_mask=True,
-+                dilation=config["dilation"],
-             )
- 
-             expected, _ = max_pool3d_dilation_forward_naive(
-@@ -726,8 +844,8 @@ class TestMaxPoolDilationValidation(unittest.TestCase):
-                 kernel_size=3,
-                 stride=2,
-                 padding=1,
--                dilation=-1,
-                 return_mask=True,
-+                dilation=-1,
-             )
- 
-     def test_dilation_one_no_return_mask(self):
-@@ -741,8 +859,8 @@ class TestMaxPoolDilationValidation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=1,
-             return_mask=False,
-+            dilation=1,
-         )
- 
-         expected_shape = [2, 3, 16, 16]
-@@ -759,10 +877,10 @@ class TestMaxPoolDilationValidation(unittest.TestCase):
-                 kernel_size=2,
-                 stride=2,
-                 padding=0,
--                dilation=2,
-+                return_mask=False,
-                 ceil_mode=False,
-+                dilation=2,
-                 data_format='NHWC',
--                return_mask=False,
-             )
- 
-     def test_dilation_channel_last_3d(self):
-@@ -778,9 +896,9 @@ class TestMaxPoolDilationValidation(unittest.TestCase):
-                 kernel_size=2,
-                 stride=2,
-                 padding=1,
-+                return_mask=False,
-                 dilation=2,
-                 data_format='NDHWC',
--                return_mask=False,
-             )
- 
- 
-@@ -799,8 +917,8 @@ class TestMaxPoolDilationGradient(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
- 
-         # Backward
-@@ -823,8 +941,8 @@ class TestMaxPoolDilationGradient(unittest.TestCase):
-             kernel_size=2,
-             stride=2,
-             padding=0,
--            dilation=2,
-             return_mask=True,
-+            dilation=2,
-         )
- 
-         # Backward
-@@ -876,7 +994,7 @@ class TestMaxPool1DLayerDilation(unittest.TestCase):
-     def test_maxpool1d_layer_dilation_basic(self):
-         """Test MaxPool1D layer with dilation parameter."""
-         pool = paddle.nn.MaxPool1D(
--            kernel_size=3, stride=2, padding=1, dilation=2, return_mask=True
-+            kernel_size=3, stride=2, padding=1, return_mask=True, dilation=2
-         )
-         input_np = np.random.random([2, 3, 32]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -894,7 +1012,7 @@ class TestMaxPool1DLayerDilation(unittest.TestCase):
-         input_np = np.random.random([1, 2, 16]).astype("float32")
- 
-         pool = paddle.nn.MaxPool1D(
--            kernel_size=3, stride=2, padding=1, dilation=2, return_mask=True
-+            kernel_size=3, stride=2, padding=1, return_mask=True, dilation=2
-         )
-         input_tensor = paddle.to_tensor(input_np)
-         result, _ = pool(input_tensor)
-@@ -927,8 +1045,8 @@ class TestMaxPool1DLayerDilation(unittest.TestCase):
-                 kernel_size=config["ksize"],
-                 stride=config["stride"],
-                 padding=config["padding"],
--                dilation=config["dilation"],
-                 return_mask=True,
-+                dilation=config["dilation"],
-             )
-             input_np = np.random.random([2, 3, 32]).astype("float32")
-             input_tensor = paddle.to_tensor(input_np)
-@@ -952,7 +1070,7 @@ class TestMaxPool1DLayerDilation(unittest.TestCase):
-     def test_maxpool1d_layer_dilation_gradient(self):
-         """Test MaxPool1D layer gradient with dilation."""
-         pool = paddle.nn.MaxPool1D(
--            kernel_size=3, stride=2, padding=1, dilation=2, return_mask=True
-+            kernel_size=3, stride=2, padding=1, return_mask=True, dilation=2
-         )
-         input_np = np.random.random([2, 3, 16]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -971,9 +1089,9 @@ class TestMaxPool1DLayerDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=0,
--            dilation=2,
--            ceil_mode=True,
-             return_mask=True,
-+            ceil_mode=True,
-+            dilation=2,
-         )
-         input_np = np.random.random([2, 3, 32]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -996,6 +1114,68 @@ class TestMaxPool1DLayerDilation(unittest.TestCase):
-             err_msg="MaxPool1D layer dilation with ceil_mode mismatch",
-         )
- 
-+    def test_maxpool1d_layer_dilation_using_paddle_pos_args(self):
-+        """Test MaxPool1D layer using paddle positional arguments."""
-+        pool = paddle.nn.MaxPool1D(
-+            3,
-+            2,
-+            0,
-+            True,  # return_mask
-+            True,  # ceil_mode
-+            2,
-+        )
-+        input_np = np.random.random([2, 3, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        result, mask = pool(input_tensor)
-+
-+        expected, _ = max_pool1d_dilation_forward_naive(
-+            input_np,
-+            ksize=3,
-+            strides=2,
-+            paddings=0,
-+            dilations=2,
-+            ceil_mode=True,
-+        )
-+
-+        np.testing.assert_allclose(
-+            result.numpy(),
-+            expected,
-+            rtol=1e-05,
-+            err_msg="MaxPool1D layer using torch positional arguments mismatch",
-+        )
-+
-+    def test_maxpool1d_layer_dilation_using_torch_pos_args(self):
-+        """Test MaxPool1D layer using torch-like positional arguments."""
-+        pool = paddle.nn.MaxPool1D(
-+            3,
-+            2,
-+            0,
-+            2,
-+            True,  # return_indices
-+            True,  # ceil_mode
-+        )
-+        input_np = np.random.random([2, 3, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        result, mask = pool(input_tensor)
-+
-+        expected, _ = max_pool1d_dilation_forward_naive(
-+            input_np,
-+            ksize=3,
-+            strides=2,
-+            paddings=0,
-+            dilations=2,
-+            ceil_mode=True,
-+        )
-+
-+        np.testing.assert_allclose(
-+            result.numpy(),
-+            expected,
-+            rtol=1e-05,
-+            err_msg="MaxPool1D layer using torch positional arguments mismatch",
-+        )
-+
- 
- class TestMaxPool2DLayerDilation(unittest.TestCase):
-     """Test paddle.nn.MaxPool2D layer with dilation parameter."""
-@@ -1006,7 +1186,7 @@ class TestMaxPool2DLayerDilation(unittest.TestCase):
-     def test_maxpool2d_layer_dilation_basic(self):
-         """Test MaxPool2D layer with dilation parameter."""
-         pool = paddle.nn.MaxPool2D(
--            kernel_size=3, stride=2, padding=1, dilation=2, return_mask=True
-+            kernel_size=3, stride=2, padding=1, return_mask=True, dilation=2
-         )
-         input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1024,7 +1204,7 @@ class TestMaxPool2DLayerDilation(unittest.TestCase):
-         input_np = np.random.random([1, 2, 16, 16]).astype("float32")
- 
-         pool = paddle.nn.MaxPool2D(
--            kernel_size=3, stride=2, padding=1, dilation=2, return_mask=True
-+            kernel_size=3, stride=2, padding=1, return_mask=True, dilation=2
-         )
-         input_tensor = paddle.to_tensor(input_np)
-         result, _ = pool(input_tensor)
-@@ -1050,8 +1230,8 @@ class TestMaxPool2DLayerDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=1,
--            dilation=(2, 3),
-             return_mask=True,
-+            dilation=(2, 3),
-         )
-         input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1091,8 +1271,8 @@ class TestMaxPool2DLayerDilation(unittest.TestCase):
-                 kernel_size=config["ksize"],
-                 stride=config["stride"],
-                 padding=config["padding"],
--                dilation=config["dilation"],
-                 return_mask=True,
-+                dilation=config["dilation"],
-             )
-             input_np = np.random.random([2, 3, 24, 24]).astype("float32")
-             input_tensor = paddle.to_tensor(input_np)
-@@ -1121,7 +1301,7 @@ class TestMaxPool2DLayerDilation(unittest.TestCase):
-     def test_maxpool2d_layer_dilation_gradient(self):
-         """Test MaxPool2D layer gradient with dilation."""
-         pool = paddle.nn.MaxPool2D(
--            kernel_size=3, stride=2, padding=1, dilation=2, return_mask=True
-+            kernel_size=3, stride=2, padding=1, return_mask=True, dilation=2
-         )
-         input_np = np.random.random([2, 3, 16, 16]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1140,9 +1320,9 @@ class TestMaxPool2DLayerDilation(unittest.TestCase):
-             kernel_size=3,
-             stride=2,
-             padding=0,
--            dilation=2,
--            ceil_mode=True,
-             return_mask=True,
-+            ceil_mode=True,
-+            dilation=2,
-         )
-         input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1165,6 +1345,68 @@ class TestMaxPool2DLayerDilation(unittest.TestCase):
-             err_msg="MaxPool2D layer dilation with ceil_mode mismatch",
-         )
- 
-+    def test_maxpool2d_layer_dilation_using_paddle_pos_args(self):
-+        """Test MaxPool2D layer using paddle positional arguments."""
-+        pool = paddle.nn.MaxPool2D(
-+            3,
-+            2,
-+            0,
-+            True,  # return_mask
-+            True,  # ceil_mode
-+            2,
-+        )
-+        input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        result, mask = pool(input_tensor)
-+
-+        expected, _ = max_pool2d_dilation_forward_naive(
-+            input_np,
-+            ksize=[3, 3],
-+            strides=[2, 2],
-+            paddings=[0, 0],
-+            dilations=[2, 2],
-+            ceil_mode=True,
-+        )
-+
-+        np.testing.assert_allclose(
-+            result.numpy(),
-+            expected,
-+            rtol=1e-05,
-+            err_msg="MaxPool2D layer using paddle positional arguments mismatch",
-+        )
-+
-+    def test_maxpool2d_layer_dilation_using_torch_pos_args(self):
-+        """Test MaxPool2D layer using torch-like positional arguments."""
-+        pool = paddle.nn.MaxPool2D(
-+            3,
-+            2,
-+            0,
-+            2,
-+            True,  # return_indices
-+            True,  # ceil_mode
-+        )
-+        input_np = np.random.random([2, 3, 32, 32]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        result, mask = pool(input_tensor)
-+
-+        expected, _ = max_pool2d_dilation_forward_naive(
-+            input_np,
-+            ksize=[3, 3],
-+            strides=[2, 2],
-+            paddings=[0, 0],
-+            dilations=[2, 2],
-+            ceil_mode=True,
-+        )
-+
-+        np.testing.assert_allclose(
-+            result.numpy(),
-+            expected,
-+            rtol=1e-05,
-+            err_msg="MaxPool2D layer using torch-like positional arguments mismatch",
-+        )
-+
- 
- class TestMaxPool3DLayerDilation(unittest.TestCase):
-     """Test paddle.nn.MaxPool3D layer with dilation parameter."""
-@@ -1175,7 +1417,7 @@ class TestMaxPool3DLayerDilation(unittest.TestCase):
-     def test_maxpool3d_layer_dilation_basic(self):
-         """Test MaxPool3D layer with dilation parameter."""
-         pool = paddle.nn.MaxPool3D(
--            kernel_size=2, stride=2, padding=0, dilation=2, return_mask=True
-+            kernel_size=2, stride=2, padding=0, return_mask=True, dilation=2
-         )
-         input_np = np.random.random([2, 3, 8, 16, 16]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1194,7 +1436,7 @@ class TestMaxPool3DLayerDilation(unittest.TestCase):
-         input_np = np.random.random([1, 2, 8, 8, 8]).astype("float32")
- 
-         pool = paddle.nn.MaxPool3D(
--            kernel_size=2, stride=1, padding=0, dilation=2, return_mask=True
-+            kernel_size=2, stride=1, padding=0, return_mask=True, dilation=2
-         )
-         input_tensor = paddle.to_tensor(input_np)
-         result, _ = pool(input_tensor)
-@@ -1220,8 +1462,8 @@ class TestMaxPool3DLayerDilation(unittest.TestCase):
-             kernel_size=2,
-             stride=2,
-             padding=0,
--            dilation=(2, 2, 3),
-             return_mask=True,
-+            dilation=(2, 2, 3),
-         )
-         input_np = np.random.random([1, 2, 10, 12, 14]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1255,8 +1497,8 @@ class TestMaxPool3DLayerDilation(unittest.TestCase):
-                 kernel_size=config["ksize"],
-                 stride=config["stride"],
-                 padding=config["padding"],
--                dilation=config["dilation"],
-                 return_mask=True,
-+                dilation=config["dilation"],
-             )
-             input_np = np.random.random([1, 2, 10, 12, 12]).astype("float32")
-             input_tensor = paddle.to_tensor(input_np)
-@@ -1285,7 +1527,7 @@ class TestMaxPool3DLayerDilation(unittest.TestCase):
-     def test_maxpool3d_layer_dilation_gradient(self):
-         """Test MaxPool3D layer gradient with dilation."""
-         pool = paddle.nn.MaxPool3D(
--            kernel_size=2, stride=2, padding=0, dilation=2, return_mask=True
-+            kernel_size=2, stride=2, padding=0, return_mask=True, dilation=2
-         )
-         input_np = np.random.random([2, 3, 8, 8, 8]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1304,9 +1546,9 @@ class TestMaxPool3DLayerDilation(unittest.TestCase):
-             kernel_size=2,
-             stride=2,
-             padding=0,
--            dilation=2,
--            ceil_mode=True,
-             return_mask=True,
-+            ceil_mode=True,
-+            dilation=2,
-         )
-         input_np = np.random.random([1, 2, 8, 10, 10]).astype("float32")
-         input_tensor = paddle.to_tensor(input_np)
-@@ -1329,6 +1571,68 @@ class TestMaxPool3DLayerDilation(unittest.TestCase):
-             err_msg="MaxPool3D layer dilation with ceil_mode mismatch",
-         )
- 
-+    def test_maxpool3d_layer_dilation_using_paddle_pos_args(self):
-+        """Test MaxPool3D layer using paddle positional arguments."""
-+        pool = paddle.nn.MaxPool3D(
-+            2,
-+            2,
-+            0,
-+            True,  # return_mask
-+            True,  # ceil_mode
-+            2,
-+        )
-+        input_np = np.random.random([1, 2, 8, 10, 10]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        result, mask = pool(input_tensor)
-+
-+        expected, _ = max_pool3d_dilation_forward_naive(
-+            input_np,
-+            ksize=[2, 2, 2],
-+            strides=[2, 2, 2],
-+            paddings=[0, 0, 0],
-+            dilations=[2, 2, 2],
-+            ceil_mode=True,
-+        )
-+
-+        np.testing.assert_allclose(
-+            result.numpy(),
-+            expected,
-+            rtol=1e-05,
-+            err_msg="MaxPool3D layer using paddle positional arguments mismatch",
-+        )
-+
-+    def test_maxpool3d_layer_dilation_using_torch_pos_args(self):
-+        """Test MaxPool3D layer using torch-like positional arguments."""
-+        pool = paddle.nn.MaxPool3D(
-+            2,
-+            2,
-+            0,
-+            2,
-+            True,  # return_indices
-+            True,  # ceil_mode
-+        )
-+        input_np = np.random.random([1, 2, 8, 10, 10]).astype("float32")
-+        input_tensor = paddle.to_tensor(input_np)
-+
-+        result, mask = pool(input_tensor)
-+
-+        expected, _ = max_pool3d_dilation_forward_naive(
-+            input_np,
-+            ksize=[2, 2, 2],
-+            strides=[2, 2, 2],
-+            paddings=[0, 0, 0],
-+            dilations=[2, 2, 2],
-+            ceil_mode=True,
-+        )
-+
-+        np.testing.assert_allclose(
-+            result.numpy(),
-+            expected,
-+            rtol=1e-05,
-+            err_msg="MaxPool3D layer using torch-like positional arguments mismatch",
-+        )
-+
- 
- # ===================== OpTest for max_pool2d_with_index with dilation =====================
- 

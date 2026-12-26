@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-python -m pytest test/legacy_test/test_dataloader_persistent_workers_structure.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/swe_paddle/test_pr65724_cpu.py

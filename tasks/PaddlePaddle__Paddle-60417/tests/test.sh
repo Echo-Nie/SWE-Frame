@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-python -m pytest test/swe_test/test_auto_tuner_resume.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/swe_paddle/test_pr60417_cpu.py

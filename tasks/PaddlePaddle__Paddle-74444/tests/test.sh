@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-python -m pytest test/swe_paddle/test_pr74444_dropout1d.py -q
+export CUDA_VISIBLE_DEVICES=""
+python -m pytest -q test/legacy_test/test_dropout_op.py::TestDropout1DFAPI test/legacy_test/test_dropout_op.py::TestDropout1DFAPIError test/legacy_test/test_dropout_op.py::TestDropOut1DWithProbTensor
