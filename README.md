@@ -61,19 +61,20 @@ The task numbers match Figure 4 and Table 11 in the paper and the row order of t
 
 ## Leaderboard
 
-| Rank | Model | Solved | Pass@1 | Wilson 95% CI (%) | Valid | Conditional Pass@1 |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | Claude Opus 5 | 34/53 | 64.15% | [50.69, 75.70] | 53/53 | 64.15% |
-| 2 | DeepSeek-V4.1-Flash-1017 | 26/53 | 49.06% | [36.12, 62.12] | 53/53 | 49.06% |
-| 3 | Grok 4.6 | 24/53 | 45.28% | [32.66, 58.55] | 47/53 | 51.06% |
-| 4 | Kimi K3 | 22/53 | 41.51% | [29.26, 54.91] | 53/53 | 41.51% |
-| 4 | MiMo-V2.6-Flash-MOPD | 22/53 | 41.51% | [29.26, 54.91] | 53/53 | 41.51% |
-| 6 | GPT-5.6 Sol | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
-| 6 | MiniMax-M3.1-Flash | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
-| 6 | Qwen3.8-Flash-Next | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
-| 9 | ERNIE-5.5-Flash-Preview | 16/53 | 30.19% | [19.52, 43.54] | 53/53 | 30.19% |
-| 10 | GLM-5.3 | 14/53 | 26.42% | [16.44, 39.58] | 31/53 | 45.16% |
-| — | 10-Model Oracle | 39/53 | 73.58% | [60.42, 83.56] | 53/53 | 73.58% |
+| Model | Provider | Pass | Valid | Pass@1 | Valid Rate | Cond. Pass@1 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| <img src="homepage/static/images/logo-claude.png" alt="" width="18"> Claude Opus 5 | Anthropic | 34 | 53 | 64.15% | 100.00% | 64.15% |
+| <img src="homepage/static/images/logo-deepseek.png" alt="" width="18"> DeepSeek-V4.1-Flash-1017 | DeepSeek | 26 | 53 | 49.06% | 100.00% | 49.06% |
+| <img src="homepage/static/images/logo-grok.png" alt="" width="18"> Grok 4.6 | SpaceXAI | 24 | 47 | 45.28% | 88.68% | 51.06% |
+| <img src="homepage/static/images/logo-kimi.png" alt="" width="18"> Kimi K3 | Moonshot AI | 22 | 53 | 41.51% | 100.00% | 41.51% |
+| <img src="homepage/static/images/logo-mimo.png" alt="" width="18"> MiMo-V2.6-Flash-MOPD | Xiaomi | 22 | 53 | 41.51% | 100.00% | 41.51% |
+| <img src="homepage/static/images/logo-chatgpt.png" alt="" width="18"> GPT-5.6 Sol | OpenAI | 18 | 52 | 33.96% | 98.11% | 34.62% |
+| <img src="homepage/static/images/logo-minimax.png" alt="" width="18"> MiniMax-M3.1-Flash | MiniMax | 18 | 52 | 33.96% | 98.11% | 34.62% |
+| <img src="homepage/static/images/logo-qwen.png" alt="" width="18"> Qwen3.8-Flash-Next | Alibaba | 18 | 52 | 33.96% | 98.11% | 34.62% |
+| <img src="homepage/static/images/logo-ernie.png" alt="" width="18"> ERNIE-5.5-Flash-Preview | Baidu | 16 | 53 | 30.19% | 100.00% | 30.19% |
+| <img src="homepage/static/images/logo-glm.png" alt="" width="18"> GLM-5.3 | Zhipu AI | 14 | 31 | 26.42% | 58.49% | 45.16% |
+| **Pooled** | | 212 | 499 | 40.00% | 94.15% | 42.48% |
+| **10-Model Oracle** | | 39 | 53 | 73.58% | 100.00% | 73.58% |
 
 Pass@1 uses all 53 tasks. Conditional Pass@1 uses valid submissions. The oracle counts a task once if any model solves it. It describes joint coverage across the same 10 models. All tasks have a valid submission from at least one model. [Download the table as an image](assets/leaderboard_table.png).
 
