@@ -204,7 +204,7 @@ h2 {
 
 .benchmark-figures {
   display: grid;
-  grid-template-columns: 1fr 1.34fr;
+  grid-template-columns: 1fr 1fr;
   gap: 18px;
 }
 .benchmark-figures figure {
