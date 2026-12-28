@@ -87,7 +87,7 @@
         <h2>Abstract</h2>
       </div>
       <p class="abstract-text">
-        A framework patch can produce the right tensor once and fail when the same graph runs again. How well do coding agents handle requirements that emerge only during execution? We introduce SWE-Frame, a benchmark of 53 PaddlePaddle tasks with Chinese instructions and tests that exercise the required runtime. Across 530 attempts, 10 models produce 212 passing patches (40.00%). The leader solves 34 (64.15%). Three patterns emerge. First, locating the right files is insufficient. Of 278 patches touching every reference file, 140 fail. Another 74 pass despite omitting at least one. Second, successful and unsuccessful runs differ by only 0.7 tool calls before the first edit. After the edit, unsuccessful runs average 29.1 more calls. The gap concentrates in specialized tasks (+44.1), especially device paths (+63.9), and reverses on standard CPU tasks (-2.5). Third, Pass@1 falls from 44.4% on standard CPU tasks to 37.7% on specialized tasks, reaching 30.0% on device paths and 12.5% in distributed execution. Rankings correlate strongly (ρ=0.851), yet the CPU runner-up falls to rank 5 on specialized tasks. These findings motivate agents that test competing interpretations of a request under the conditions that distinguish them.
+        A framework patch can produce the right tensor once and fail when the same graph runs again. Can coding agents infer which execution conditions matter when implementing a request? We introduce SWE-Frame, a benchmark of 53 PaddlePaddle tasks that pair Chinese developer requests with executable tests. Across 530 attempts, 10 models produce 212 passing patches (40.00%). The best model solves 34 tasks (64.15%). We find three patterns. First, file coverage is an imperfect measure of correctness. Of 278 patches touching every reference file, 140 fail. Conversely, 74 successful patches omit at least one such file. Second, successful and unsuccessful runs differ by just 0.7 tool calls before the first edit. Afterward, unsuccessful runs average 29.1 more calls, a gap concentrated in specialized runtimes. Third, Pass@1 falls from 44.4% on standard CPU tasks to 37.7% on specialized tasks, reaching 30.0% on device paths and 12.5% on distributed tasks. A strong rank correlation (ρ = 0.851) masks a reversal between Kimi K3 and DeepSeek 1017. These findings suggest that agents should test competing interpretations of a request under the execution conditions that distinguish them.
       </p>
     </section>
 
@@ -313,12 +313,12 @@
               <h3>Paired comparisons and API cost</h3>
               <div class="result-plots">
                 <figure>
-                  <a href="static/images/results/fig_mcnemar_matrix.png" aria-label="View full-size figure of Paired McNemar tests"><img src="static/images/results/fig_mcnemar_matrix.png" width="1284" height="1185" alt="Paired McNemar tests" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Paired McNemar tests.</strong> 16 of 45 pairs reach p &lt; 0.05. After Benjamini–Hochberg correction at 5%, 10 remain significant. The top pair has p = 0.039 and q = 0.108.</figcaption>
+                  <a href="static/images/results/fig_mcnemar_matrix.png" aria-label="View full-size figure of Paired McNemar tests"><img src="static/images/results/fig_mcnemar_matrix.png" width="1148" height="1185" alt="Paired McNemar tests with nominal and adjusted significance marked in the lower triangle" loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Paired McNemar tests.</strong> 16 of 45 pairs reach p &lt; 0.05. After Benjamini–Hochberg correction at 5%, 10 remain significant. For the two overall leaders, p = 0.039 and q = 0.108.</figcaption>
                 </figure>
                 <figure>
-                  <a href="static/images/results/fig_cost_pareto.png" aria-label="View full-size figure of Cost per solved task"><img src="static/images/results/fig_cost_pareto.png" width="1378" height="1185" alt="Cost per solved task" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Cost per solved task.</strong> At public API rates the frontier is MiMo-V2.6-Flash-MOPD ($0.19) → DeepSeek-V4.1-Flash-1017 ($0.28) → Claude Opus 5 ($9.58). Grok costs 24.6 times as much per solution as DeepSeek. Only reported cache hits receive discounts.</figcaption>
+                  <a href="static/images/results/fig_cost_pareto.png" aria-label="View full-size figure of Cost per solved task"><img src="static/images/results/fig_cost_pareto.png" width="1513" height="1185" alt="Cost per solved task on a log scale versus Pass@1. Circles denote open weights, squares commercial APIs, and diamonds the frontier." loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Cost per solved task.</strong> The frontier at public API rates is MiMo Flash MOPD ($0.19) → DeepSeek 1017 ($0.28) → Claude Opus 5 ($9.58). Grok costs over 24× as much per solution as DeepSeek, and Kimi over 45× as much as MiMo. Only reported cache hits receive discounts.</figcaption>
                 </figure>
               </div>
             </section>
@@ -340,11 +340,11 @@
               <div class="result-plots">
                 <figure>
                   <a href="static/images/results/fig_runtime_heatmap.png" aria-label="View full-size figure of Pass@1 by runtime"><img src="static/images/results/fig_runtime_heatmap.png" width="1451" height="1028" alt="Pass@1 by runtime" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Pass@1 by runtime.</strong> Pass@1 is 44.4% on 18 standard CPU tasks and 37.7% on 35 specialized tasks. Specialized requirements can overlap. Dist+W groups distributed and data loader worker tasks.</figcaption>
+                  <figcaption><strong>Pass@1 by runtime.</strong> Accuracy falls from 44.4% on 18 standard CPU tasks to 37.7% on 35 specialized tasks, reaching 30.0% on device paths and 12.5% on distributed tasks. These subgroups can overlap. Kimi and GPT-5.6 Sol each solve 3 of 7 distributed or worker tasks (42.9%).</figcaption>
                 </figure>
                 <figure>
                   <a href="static/images/results/fig_rank_shifts.png" aria-label="View full-size figure of Rank shifts"><img src="static/images/results/fig_rank_shifts.png" width="1461" height="1028" alt="Rank shifts" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Rank shifts.</strong> Spearman’s ρ = 0.851. DeepSeek-V4.1-Flash-1017 rises from rank 4.5 to 2, while Kimi K3 falls from 2 to 5. Ties share the average rank.</figcaption>
+                  <figcaption><strong>Rank shifts.</strong> Despite a Spearman correlation of 0.851, Kimi K3 falls from rank 2 to 5 (55.6% to 34.3%, a drop of 21.3 percentage points). DeepSeek 1017 rises from rank 4.5 to 2 (44.4% to 51.4%). Ties share average ranks.</figcaption>
                 </figure>
               </div>
             </section>
@@ -365,12 +365,12 @@
               <h3>Tool use before and after editing</h3>
               <div class="result-plots">
                 <figure>
-                  <a href="static/images/results/fig_traj_pre_edit.png" aria-label="View full-size figure of Before the first edit"><img src="static/images/results/fig_traj_pre_edit.png" width="1320" height="778" alt="Before the first edit" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Before the first edit.</strong> All 499 valid submissions use a dedicated editing tool. Passing runs average 65.8 calls and unsuccessful runs 65.1. The difference is -0.7 calls (task-clustered 95% CI [-13.8, 12.4]).</figcaption>
+                  <a href="static/images/results/fig_traj_pre_edit.png" aria-label="View full-size figure of Before the first edit"><img src="static/images/results/fig_traj_pre_edit.png" width="1320" height="778" alt="Tool calls before editing. The empirical cumulative distributions nearly coincide." loading="lazy" decoding="async"></a>
+                  <figcaption><strong>Before the first edit.</strong> All 499 valid submissions use a dedicated editing tool. Passing runs average 65.8 calls and unsuccessful runs 65.1. The shaded gap is small and the mean difference is indistinguishable from zero (Δ = −0.7, task-clustered 95% CI [−13.8, 12.4]).</figcaption>
                 </figure>
                 <figure>
-                  <a href="static/images/results/fig_traj_post_edit.png" aria-label="View full-size figure of After the first edit"><img src="static/images/results/fig_traj_post_edit.png" width="1341" height="778" alt="After the first edit" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>After the first edit.</strong> Passing runs average 73.0 calls and unsuccessful runs 102.0. The difference is +29.1 calls (task-clustered 95% CI [3.7, 57.1]). The gap is +44.1 on specialized tasks and -2.5 on standard CPU tasks.</figcaption>
+                  <a href="static/images/results/fig_traj_post_edit.png" aria-label="View full-size figure of After the first edit"><img src="static/images/results/fig_traj_post_edit.png" width="1341" height="778" alt="Tool calls after editing. Unsuccessful runs make more calls on average. Shading marks the gap between empirical distributions." loading="lazy" decoding="async"></a>
+                  <figcaption><strong>After the first edit.</strong> Passing runs average 73.0 calls and unsuccessful runs 102.0. Only the post-edit interval excludes zero (Δ = +29.1, task-clustered 95% CI [3.7, 57.1]). The gap is +44.1 on specialized tasks and −2.5 on standard CPU tasks.</figcaption>
                 </figure>
               </div>
             </section>
@@ -383,7 +383,7 @@
                 </figure>
                 <figure>
                   <a href="static/images/results/fig_tool_errors.png" aria-label="View full-size figure of Edit and Bash errors"><img src="static/images/results/fig_tool_errors.png" width="1341" height="976" alt="Edit and Bash errors" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Edit and Bash errors.</strong> For GPT-5.6 Sol, 7.95% of Edit calls and 22.05% of Bash calls return errors. The pooled rates across the other models are 2.09% and 3.37%. A failed command may reproduce a bug.</figcaption>
+                  <figcaption><strong>Edit and Bash errors.</strong> GPT-5.6 Sol records 7.95% Edit and 22.05% Bash errors. Of 162 rejected edits, 114 would replace text with itself. MiniMax averages 269 turns with only 2.8% Bash errors, yet solves 18 tasks.</figcaption>
                 </figure>
               </div>
             </section>
