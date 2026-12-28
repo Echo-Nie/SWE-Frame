@@ -7,7 +7,6 @@
   --line-strong: #cbd5e1;
   --bg-alt: #fafbfd;
   --soft: #f5f7fa;
-  --soft-blue: #eef5fc;
   --white: #ffffff;
   --content-width: 1140px;
 }
@@ -73,7 +72,15 @@ sup { font-size: 0.66em; }
 }
 .affiliation-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; }
 .affiliation-line + .affiliation-line { margin-top: 2px; }
-.author-note { margin: 5px 0 22px; color: var(--muted); font-size: 0.83rem; }
+.author-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 18px;
+  margin: 5px 0 22px;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
 
 /* Plain Academic Resource Buttons */
 .resource-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -116,6 +123,7 @@ sup { font-size: 0.66em; }
 .resource-logo { width: 18px; height: 18px; flex: 0 0 auto; object-fit: contain; }
 
 .tagline {
+  text-wrap: balance;
   margin: 22px auto 0;
   color: #465366;
   font-size: 0.99rem;
@@ -149,6 +157,7 @@ sup { font-size: 0.66em; }
 .section-heading { margin-bottom: 26px; }
 .section-heading.centered { max-width: 740px; margin: 0 auto 28px; text-align: center; }
 h2 {
+  text-wrap: balance;
   margin: 0;
   font-size: clamp(1.55rem, 2.2vw, 1.95rem);
   line-height: 1.24;
@@ -261,7 +270,7 @@ h2 {
 .protocol-grid p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.56; }
 
 /* Booktabs-Style Academic Leaderboard */
-.leaderboard, .additional-results { max-width: 980px; margin-inline: auto; }
+.leaderboard { max-width: 980px; margin-inline: auto; }
 .table-wrap {
   overflow-x: auto;
   background: var(--white);
@@ -344,116 +353,6 @@ h2 {
 }
 .metrics-toggle:hover { text-decoration: underline; }
 
-/* Additional Results & Clean Plots */
-.additional-results { margin-top: 44px; }
-.additional-results h3 {
-  margin: 0 0 16px;
-  font-size: 1.12rem;
-  font-weight: 650;
-  line-height: 1.4;
-}
-.analysis-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 20px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.analysis-toolbar[hidden] { display: none; }
-.tab-scroll { min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: thin; }
-.analysis-tabs { position: relative; display: flex; gap: 6px; width: max-content; padding: 2px; }
-.tab-highlight {
-  position: absolute;
-  left: 0;
-  top: 2px;
-  bottom: 2px;
-  width: var(--tab-width);
-  transform: translateX(var(--tab-left));
-  background: var(--soft-blue);
-  border-radius: 5px;
-  overflow: hidden;
-  pointer-events: none;
-  transition: transform 280ms cubic-bezier(.22, 1, .36, 1), width 280ms cubic-bezier(.22, 1, .36, 1);
-}
-.tab-progress {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--blue);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.analysis-tabs button {
-  position: relative;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 5px;
-  white-space: nowrap;
-  background: transparent;
-  color: #4b586b;
-  font: inherit;
-  font-size: 0.87rem;
-  font-weight: 550;
-  line-height: 1.35;
-  cursor: pointer;
-}
-.analysis-tabs button:hover { color: var(--blue); }
-.analysis-tabs button[aria-selected="true"] { color: var(--blue); font-weight: 650; }
-.playback-toggle {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  color: var(--muted);
-  background: transparent;
-  font-family: inherit;
-  font-size: 0.9rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.playback-toggle:hover, .playback-toggle:focus-visible { color: var(--blue); background: var(--line); }
-
-.analysis-panels {
-  overflow: clip;
-  overflow-clip-margin: 4px;
-  transition: height 320ms cubic-bezier(.22, 1, .36, 1);
-}
-.analysis-panels section + section:not([role]) { margin-top: 28px; }
-
-.result-plots {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-.result-plots figure { margin: 0; }
-.result-plots a {
-  display: block;
-  padding: 14px;
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  cursor: zoom-in;
-  transition: border-color 0.15s ease;
-}
-.result-plots a:hover { border-color: #b8c7d9; }
-.result-plots img {
-  display: block;
-  width: 100%;
-  height: clamp(250px, 28vw, 340px);
-  object-fit: contain;
-}
-.result-plots figcaption {
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 0.88rem;
-  line-height: 1.52;
-}
-.result-plots strong { color: var(--ink); font-weight: 600; }
-
 /* Acknowledgements & Citation */
 .acknowledgements { border-bottom: 1px solid var(--line); }
 .acknowledgement-inner { max-width: 880px; }
@@ -509,7 +408,7 @@ h2 {
 }
 
 /* Focus & Helpers */
-:where(.additional-results, .page-nav, .leaderboard, .citation, .page-footer) :focus-visible,
+:where(.benchmark-figures, .page-nav, .leaderboard, .citation, .page-footer) :focus-visible,
 .metrics-toggle:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -578,9 +477,7 @@ html:has(.figure-viewer[open]) { overflow: hidden; }
   .authors { gap: 2px 13px; }
   .title-line { display: inline; }
   .title-line + .title-line::before { content: " "; }
-  .affiliation-line { display: block; }
-  .affiliation-line span { display: inline; }
-  .affiliation-line span:not(:last-child)::after { content: " · "; }
+  .affiliation-line { column-gap: 14px; }
   .section { padding: 42px 0; }
   .abstract-text, .acknowledgement-inner > p { text-align: left; }
   .stats { grid-template-columns: 1fr 1fr; }
@@ -589,13 +486,10 @@ html:has(.figure-viewer[open]) { overflow: hidden; }
 
 @media (max-width: 720px) {
   .figure-viewer img { max-width: calc(100vw - 56px); }
-  .benchmark-figures, .result-plots { grid-template-columns: 1fr; grid-auto-flow: row; }
-  .result-plots img { height: auto; max-height: 310px; }
+  .benchmark-figures { grid-template-columns: 1fr; }
   .leaderboard :is(th, td) { padding: 8px; }
   .leaderboard table.compact .interval { display: none; }
   .table-footer { flex-wrap: wrap; gap: 4px 16px; }
-  .additional-results { margin-top: 34px; }
-  .additional-results h3 { font-size: 1.04rem; }
 }
 
 @media (max-width: 480px) {
@@ -614,8 +508,6 @@ html:has(.figure-viewer[open]) { overflow: hidden; }
   .oracle-model { padding-left: 0; }
   .model img { display: none; }
   .model small { font-size: 0.69rem; }
-  .analysis-tabs { gap: 4px; }
-  .analysis-tabs button { padding: 6px 9px; font-size: 0.83rem; }
   .page-nav { gap: 4px 14px; }
 }
 

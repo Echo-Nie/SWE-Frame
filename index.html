@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="53 Chinese-language tasks in PaddlePaddle · 10 coding agents · 530 evaluations">
+  <meta name="description" content="SWE-Frame evaluates 10 coding agents on 53 Chinese-language PaddlePaddle tasks across 530 attempts.">
   <meta name="theme-color" content="#1769aa">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development">
-  <meta property="og:description" content="53 Chinese-language tasks in PaddlePaddle · 10 coding agents · 530 evaluations">
+  <meta property="og:description" content="SWE-Frame evaluates 10 coding agents on 53 Chinese-language PaddlePaddle tasks across 530 attempts.">
   <meta property="og:image" content="https://echo-nie.github.io/SWE-Frame/static/images/overview.png">
   <meta name="twitter:card" content="summary_large_image">
   <title>SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development</title>
@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/index.css?v=a2e57d2044">
-  <script src="static/js/results.js" defer></script>
+  <link rel="stylesheet" href="static/css/index.css?v=69524665dd">
+  <script src="static/js/results.js?v=b8714ff1a4" defer></script>
 </head>
 <body>
   <header class="hero" id="top">
@@ -57,7 +57,10 @@
           <span><sup>8</sup>University of Texas at San Antonio</span>
         </div>
       </div>
-      <p class="author-note"><sup>*</sup>Equal contribution &nbsp;&middot;&nbsp; <sup>†</sup>Corresponding authors</p>
+      <p class="author-note">
+        <span><sup>*</sup>Equal contribution</span>
+        <span><sup>†</sup>Corresponding authors</span>
+      </p>
 
       <div class="resource-buttons" aria-label="Project resources">
         <a class="button button-github" href="https://github.com/Echo-Nie/SWE-Frame" target="_blank" rel="noreferrer">
@@ -70,7 +73,7 @@
         </a>
       </div>
 
-      <p class="tagline">53 Chinese-language tasks in PaddlePaddle · 10 coding agents · 530 evaluations</p>
+      <p class="tagline">Ten coding agents tackle 53 PaddlePaddle tasks described in Chinese.</p>
       <nav class="page-nav" aria-label="On this page">
         <a href="#abstract">Abstract</a>
         <a href="#benchmark">Framework</a>
@@ -95,7 +98,7 @@
       <div class="page-shell">
         <div class="section-heading centered">
           <h2>Framework development, end to end</h2>
-          <p>The 53 tasks span 8 topics, from graph compilation and API compatibility to sparse kernels and distributed training. Each task has a pinned source revision and independent tests.<br><a href="static/images/results/fig_task_coverage.png">Task map</a> &middot; <a href="static/images/results/fig03_taxonomy_profile_2x2.png">Benchmark profile</a> &middot; <a href="static/images/results/fig01_component_coverage.png">Component totals</a></p>
+          <p>The 53 tasks span 8 topics, from graph compilation and API compatibility to sparse kernels and distributed training. Each task has a pinned source revision and independent tests.</p>
         </div>
 
         <div class="stats" aria-label="Benchmark statistics">
@@ -295,124 +298,7 @@
           </div>
           <div class="table-footer">
             <button class="metrics-toggle" type="button" aria-controls="model-results" aria-expanded="false" hidden>Show all metrics</button>
-            <p>Pass@1 uses all 53 tasks. Conditional Pass@1 uses valid submissions. The oracle takes the union of solved tasks. <a href="static/images/results/fig_task_coverage.png">Task coverage</a></p>
-          </div>
-        </div>
-
-        <div class="additional-results" id="additional-results" role="region" aria-label="Benchmark analyses">
-          <div class="analysis-toolbar" hidden>
-            <div class="tab-scroll">
-              <div class="analysis-tabs" role="tablist" aria-label="Analysis topics">
-                <span class="tab-highlight" aria-hidden="true"><span class="tab-progress"></span></span>
-              </div>
-            </div>
-            <button class="playback-toggle" type="button" aria-label="Pause automatic playback"></button>
-          </div>
-          <div class="analysis-panels">
-            <section id="analysis-comparisons" data-tab="Comparisons &amp; cost">
-              <h3>Paired comparisons and API cost</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig_mcnemar_matrix.png" aria-label="View full-size figure of Paired McNemar tests"><img src="static/images/results/fig_mcnemar_matrix.png" width="1148" height="1185" alt="Paired McNemar tests with nominal and adjusted significance marked in the lower triangle" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Paired McNemar tests.</strong> 16 of 45 pairs reach p &lt; 0.05. After Benjamini–Hochberg correction at 5%, 10 remain significant. For the two overall leaders, p = 0.039 and q = 0.108.</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig_cost_pareto.png" aria-label="View full-size figure of Cost per solved task"><img src="static/images/results/fig_cost_pareto.png" width="1513" height="1185" alt="Cost per solved task on a log scale versus Pass@1. Circles denote open weights, squares commercial APIs, and diamonds the frontier." loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Cost per solved task.</strong> The frontier at public API rates is MiMo Flash MOPD ($0.19) → DeepSeek 1017 ($0.28) → Claude Opus 5 ($9.58). Grok costs over 24× as much per solution as DeepSeek, and Kimi over 45× as much as MiMo. Only reported cache hits receive discounts.</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section id="analysis-solve-coverage" data-tab="Coverage">
-              <h3>Task difficulty and reference patch size</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig_pass_freq.png" aria-label="View full-size figure of Models passing each task"><img src="static/images/results/fig_pass_freq.png" width="1340" height="1056" alt="Models passing each task" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Models passing each task.</strong> All 10 models solve 8 tasks. No model solves 14. The remaining 31 distinguish among agents.</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig_scope_stratified.png" aria-label="View full-size figure of Pass@1 by reference patch size"><img src="static/images/results/fig_scope_stratified.png" width="1427" height="800" alt="Pass@1 by reference patch size" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Pass@1 by reference patch size.</strong> Across models, Pass@1 falls from 58.2% for changes of at most 50 lines to 20.0% for changes over 200 lines. The curves also show the three overall leaders.</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section id="analysis-runtime" data-tab="Runtime">
-              <h3>Runtime requirements and model rankings</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig_runtime_heatmap.png" aria-label="View full-size figure of Pass@1 by runtime"><img src="static/images/results/fig_runtime_heatmap.png" width="1451" height="1028" alt="Pass@1 by runtime" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Pass@1 by runtime.</strong> Accuracy falls from 44.4% on 18 standard CPU tasks to 37.7% on 35 specialized tasks, reaching 30.0% on device paths and 12.5% on distributed tasks. These subgroups can overlap. Kimi and GPT-5.6 Sol each solve 3 of 7 distributed or worker tasks (42.9%).</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig_rank_shifts.png" aria-label="View full-size figure of Rank shifts"><img src="static/images/results/fig_rank_shifts.png" width="1461" height="1028" alt="Rank shifts" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Rank shifts.</strong> Despite a Spearman correlation of 0.851, Kimi K3 falls from rank 2 to 5 (55.6% to 34.3%, a drop of 21.3 percentage points). DeepSeek 1017 rises from rank 4.5 to 2 (44.4% to 51.4%). Ties share average ranks.</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section id="analysis-failures" data-tab="Failures">
-              <h3>Failure analysis</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig_fail_stage.png" aria-label="View full-size figure of Execution stage"><img src="static/images/results/fig_fail_stage.png" width="1289" height="1008" alt="Execution stage" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Execution stage.</strong> 247 of 287 unsuccessful submissions fail tests. Among 278 submissions touching every reference file, 140 fail.</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig_fail_contract.png" aria-label="View full-size figure of Full-coverage failures by topic"><img src="static/images/results/fig_fail_contract.png" width="1351" height="1008" alt="Full-coverage failures by topic" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Full-coverage failures by topic.</strong> 130 fail tests and 10 encounter build, import, or execution errors. Tensor and NN APIs account for the largest group (48).</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section id="analysis-tool-use" data-tab="Edit timing">
-              <h3>Tool use before and after editing</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig_traj_pre_edit.png" aria-label="View full-size figure of Before the first edit"><img src="static/images/results/fig_traj_pre_edit.png" width="1320" height="778" alt="Tool calls before editing. The empirical cumulative distributions nearly coincide." loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Before the first edit.</strong> All 499 valid submissions use a dedicated editing tool. Passing runs average 65.8 calls and unsuccessful runs 65.1. The shaded gap is small and the mean difference is indistinguishable from zero (Δ = −0.7, task-clustered 95% CI [−13.8, 12.4]).</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig_traj_post_edit.png" aria-label="View full-size figure of After the first edit"><img src="static/images/results/fig_traj_post_edit.png" width="1341" height="778" alt="Tool calls after editing. Unsuccessful runs make more calls on average. Shading marks the gap between empirical distributions." loading="lazy" decoding="async"></a>
-                  <figcaption><strong>After the first edit.</strong> Passing runs average 73.0 calls and unsuccessful runs 102.0. Only the post-edit interval excludes zero (Δ = +29.1, task-clustered 95% CI [3.7, 57.1]). The gap is +44.1 on specialized tasks and −2.5 on standard CPU tasks.</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section id="analysis-delivery" data-tab="Delivery &amp; tools">
-              <h3>Submission rates and tool use</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig_delivery.png" aria-label="View full-size figure of Overall and conditional Pass@1"><img src="static/images/results/fig_delivery.png" width="1310" height="976" alt="Overall and conditional Pass@1" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Overall and conditional Pass@1.</strong> GLM-5.3 shows the largest gap. It solves 14 of 53 tasks (26.4%) and submits 31 patches, giving a conditional pass rate of 45.2%.</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig_tool_errors.png" aria-label="View full-size figure of Edit and Bash errors"><img src="static/images/results/fig_tool_errors.png" width="1341" height="976" alt="Edit and Bash errors" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Edit and Bash errors.</strong> GPT-5.6 Sol records 7.95% Edit and 22.05% Bash errors. Of 162 rejected edits, 114 would replace text with itself. MiniMax averages 269 turns with only 2.8% Bash errors, yet solves 18 tasks.</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section id="analysis-freshness" data-tab="Freshness">
-              <h3>Task freshness and patch similarity</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig_pr_merge_dates.png" aria-label="View full-size figure of Upstream merge dates"><img src="static/images/results/fig_pr_merge_dates.png" width="1346" height="976" alt="Upstream merge dates" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Upstream merge dates.</strong> 21 tasks merged from the second half of 2025 onward. Pass@1 on the 11 tasks merged in 2026 is 48.2%.</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig_patch_similarity.png" aria-label="View full-size figure of Similarity to the reference"><img src="static/images/results/fig_patch_similarity.png" width="1367" height="976" alt="Similarity to the reference" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Similarity to the reference.</strong> Across 212 passing patches, median line Jaccard is 0.161, token Jaccard is 0.464, and sequence similarity is 0.242.</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section id="analysis-coverage" data-tab="Components">
-              <h3>Component co-changes and reference-patch scope</h3>
-              <div class="result-plots">
-                <figure>
-                  <a href="static/images/results/fig02_component_cochange.png" aria-label="View full-size figure of Component co-changes"><img src="static/images/results/fig02_component_cochange.png" width="1409" height="1065" alt="Component co-changes" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Component co-changes.</strong> 18 tasks span multiple components. The diagonal counts tasks involving each component. Other cells count tasks shared by each pair.</figcaption>
-                </figure>
-                <figure>
-                  <a href="static/images/results/fig03_patch_scope.png" aria-label="View full-size figure of Reference patch size"><img src="static/images/results/fig03_patch_scope.png" width="1409" height="1065" alt="Reference patch size" loading="lazy" decoding="async"></a>
-                  <figcaption><strong>Reference patch size.</strong> The median change spans 3 files and 110 lines. The bars show percentiles for modified files and added or deleted lines on a logarithmic scale.</figcaption>
-                </figure>
-              </div>
-            </section>
+            <p>Pass@1 uses all 53 tasks. Conditional Pass@1 uses valid submissions. The oracle takes the union of solved tasks.</p>
           </div>
         </div>
       </div>
