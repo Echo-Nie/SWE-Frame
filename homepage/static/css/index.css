@@ -488,6 +488,8 @@ html:has(.figure-viewer[open]) { overflow: hidden; }
   .figure-viewer img { max-width: calc(100vw - 56px); }
   .benchmark-figures { grid-template-columns: 1fr; }
   .leaderboard :is(th, td) { padding: 8px; }
+  .leaderboard table.compact .model { white-space: normal; text-wrap: balance; }
+  .leaderboard table.compact thead th:nth-child(6) { width: 7em; white-space: normal; }
   .leaderboard table.compact .interval { display: none; }
   .table-footer { flex-wrap: wrap; gap: 4px 16px; }
 }
@@ -501,12 +503,12 @@ html:has(.figure-viewer[open]) { overflow: hidden; }
   .stats { gap: 9px; }
   .stat { padding: 14px; }
   .stat strong { font-size: 1.22rem; }
-  .leaderboard :is(th, td) { padding: 8px 5px; }
+  .leaderboard :is(th, td) { padding: 8px clamp(1px, 4vw - 11.5px, 5px); }
   .leaderboard thead th { font-size: 0.74rem; }
   .leaderboard td { font-size: 0.81rem; }
-  .leaderboard .model { font-size: 0.83rem; white-space: normal; }
-  .oracle-model { padding-left: 0; }
-  .model img { display: none; }
+  .leaderboard .model { gap: 5px; font-size: 0.83rem; }
+  .oracle-model { padding-left: 21px; }
+  .model img { width: 16px; height: 16px; }
   .model small { font-size: 0.69rem; }
   .page-nav { gap: 4px 14px; }
 }
