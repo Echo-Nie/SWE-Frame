@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  Yuxuan&nbsp;Nie<sup>1*</sup>, Zhongkai&nbsp;Sun<sup>2*</sup>, Xujun&nbsp;Chen<sup>7</sup>, Wenfei&nbsp;Qi<sup>4</sup>, Chuan&nbsp;Tian<sup>7</sup>,<br>
-  Ziquan&nbsp;Wang<sup>3</sup>, Shun&nbsp;Liu<sup>7</sup>, Zheyu&nbsp;Zhang<sup>6</sup>, Guohao&nbsp;Yang<sup>8</sup>, Zhuoxin&nbsp;Liu<sup>2</sup>,<br>
+  Yuxuan&nbsp;Nie<sup>1*</sup>, Zhongkai&nbsp;Sun<sup>2*</sup>, Zhuoxin&nbsp;Liu<sup>2</sup>, Xujun&nbsp;Chen<sup>7</sup>, Wenfei&nbsp;Qi<sup>4</sup>, Chuan&nbsp;Tian<sup>7</sup>,<br>
+  Ziquan&nbsp;Wang<sup>3</sup>, Shun&nbsp;Liu<sup>7</sup>, Zheyu&nbsp;Zhang<sup>6</sup>, Guohao&nbsp;Yang<sup>8</sup>,<br>
   Jun&nbsp;Zhang<sup>5</sup>, Rui&nbsp;Xie<sup>1†</sup>, Wei&nbsp;Ye<sup>1†</sup>, Shikun&nbsp;Zhang<sup>1†</sup>
 </p>
 
@@ -31,7 +31,7 @@
 
 SWE-Frame evaluates whether a coding agent can turn a framework development request into a patch that works in the required runtime. Each of the **53 tasks** pairs a Chinese instruction with the source tree at a specific PaddlePaddle commit. The evaluator holds back the reference patch and tests. Every task exposes a failure on the base revision and passes all checks with the reference implementation.
 
-Across **424 attempts** by **8 models**, 386 produced valid submissions and **197 passed (46.46%)**. At least one model solved **39/53 tasks (73.58%)**.
+Across **530 attempts** by **10 models**, 499 produced valid submissions (94.15%) and **212 passed (40.00%)**. At least one model solved **39/53 tasks (73.58%)**.
 
 ![Framework contracts across APIs, runtime, and kernels](assets/overview.png)
 
@@ -53,9 +53,9 @@ The task numbers match Figure 4 and Table 11 in the paper and the row order of t
 
 ## Key findings
 
-- **File coverage and correctness differ.** Of the 237 submissions touching every reference file, 100 fail. Another 60 pass while changing only some or none of those files.
-- **Tool use diverges after the first edit.** Across 346 trajectories with an explicit edit, the difference in mean calls between unsuccessful and passing runs is +2.3 calls (task-clustered 95% CI [-12.9, 18.2]) before the edit and +28.4 calls (task-clustered 95% CI [9.1, 49.0]) after it.
-- **Runtime requirements affect rankings.** Between the 18 standard CPU tasks and the 35 specialized tasks, 7 of 8 models change rank (Spearman’s ρ = 0.424).
+- **File coverage and correctness differ.** Of the 278 submissions touching every reference file, 140 fail. Another 74 pass despite omitting at least one reference file.
+- **Tool use diverges after editing.** Before the first edit, unsuccessful runs average 0.7 fewer calls. After it, they average 29.1 more (task-clustered 95% CI [3.7, 57.1]).
+- **Runtime requirements affect rankings.** Pass@1 drops from 44.4% on 18 standard CPU tasks to 37.7% on 35 specialized tasks. Spearman’s ρ = 0.851. DeepSeek-V4.1-Flash-1017 rises from rank 4.5 to 2, while Kimi K3 falls from 2 to 5. Ties share the average rank.
 
 ![Pass rates for overlapping runtime requirements and ranks across disjoint task groups](assets/runtime_rank_shift.png)
 
@@ -64,16 +64,18 @@ The task numbers match Figure 4 and Table 11 in the paper and the row order of t
 | Rank | Model | Solved | Pass@1 | Wilson 95% CI (%) | Valid | Conditional Pass@1 |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 | Claude Opus 5 | 34/53 | 64.15% | [50.69, 75.70] | 53/53 | 64.15% |
-| 2 | Claude Opus 5.5 | 29/53 | 54.72% | [41.45, 67.34] | 49/53 | 59.18% |
-| 3 | MiMo V2.6 Flash | 27/53 | 50.94% | [37.88, 63.88] | 48/53 | 56.25% |
-| 4 | DeepSeek V4.1 Flash | 25/53 | 47.17% | [34.38, 60.34] | 51/53 | 49.02% |
-| 5 | Grok 4.6 | 24/53 | 45.28% | [32.66, 58.55] | 47/53 | 51.06% |
-| 6 | Kimi K3 | 22/53 | 41.51% | [29.26, 54.91] | 53/53 | 41.51% |
-| 7 | GLM 5.3 | 18/53 | 33.96% | [22.69, 47.41] | 33/53 | 54.55% |
-| 7 | GPT-5.6 Sol | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
-| — | 8-Model Oracle | 39/53 | 73.58% | [60.42, 83.56] | 53/53 | 73.58% |
+| 2 | DeepSeek-V4.1-Flash-1017 | 26/53 | 49.06% | [36.12, 62.12] | 53/53 | 49.06% |
+| 3 | Grok 4.6 | 24/53 | 45.28% | [32.66, 58.55] | 47/53 | 51.06% |
+| 4 | Kimi K3 | 22/53 | 41.51% | [29.26, 54.91] | 53/53 | 41.51% |
+| 4 | MiMo-V2.6-Flash-MOPD | 22/53 | 41.51% | [29.26, 54.91] | 53/53 | 41.51% |
+| 6 | GPT-5.6 Sol | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
+| 6 | MiniMax-M3.1-Flash | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
+| 6 | Qwen3.8-Flash-Next | 18/53 | 33.96% | [22.69, 47.41] | 52/53 | 34.62% |
+| 9 | ERNIE-5.5-Flash-Preview | 16/53 | 30.19% | [19.52, 43.54] | 53/53 | 30.19% |
+| 10 | GLM-5.3 | 14/53 | 26.42% | [16.44, 39.58] | 31/53 | 45.16% |
+| — | 10-Model Oracle | 39/53 | 73.58% | [60.42, 83.56] | 53/53 | 73.58% |
 
-Pass@1 uses all 53 tasks. Conditional Pass@1 uses valid submissions. The oracle counts a task once if any model solves it. It describes joint coverage across the same 8 models. All tasks have a valid submission from at least one model. [Download the table as an image](assets/leaderboard_table.png).
+Pass@1 uses all 53 tasks. Conditional Pass@1 uses valid submissions. The oracle counts a task once if any model solves it. It describes joint coverage across the same 10 models. All tasks have a valid submission from at least one model. [Download the table as an image](assets/leaderboard_table.png).
 
 ## Quick start
 
