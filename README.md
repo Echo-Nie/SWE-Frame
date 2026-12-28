@@ -55,7 +55,7 @@ The task numbers match Figure 4 and Table 11 in the paper and the row order of t
 
 - **File coverage and correctness differ.** Of the 278 submissions touching every reference file, 140 fail. Another 74 pass despite omitting at least one reference file.
 - **Tool use diverges after editing.** Before the first edit, unsuccessful runs average 0.7 fewer calls. After it, they average 29.1 more (task-clustered 95% CI [3.7, 57.1]).
-- **Runtime requirements affect rankings.** Pass@1 drops from 44.4% on 18 standard CPU tasks to 37.7% on 35 specialized tasks. Spearman’s ρ = 0.851. DeepSeek-V4.1-Flash-1017 rises from rank 4.5 to 2, while Kimi K3 falls from 2 to 5. Ties share the average rank.
+- **Runtime requirements affect rankings.** Pass@1 drops from 44.4% on 18 standard CPU tasks to 37.7% on 35 specialized tasks. Spearman’s ρ = 0.851. DeepSeek-V4.1-Flash rises from rank 4.5 to 2, while Kimi K3 falls from 2 to 5. Ties share the average rank.
 
 ![Pass rates for overlapping runtime requirements and ranks across disjoint task groups](assets/runtime_rank_shift.png)
 
@@ -64,14 +64,14 @@ The task numbers match Figure 4 and Table 11 in the paper and the row order of t
 | Model | Provider | Pass | Valid | Pass@1 | Valid Rate | Cond. Pass@1 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | <img src="homepage/static/images/logo-claude.png" alt="" width="18"> Claude Opus 5 | Anthropic | 34 | 53 | 64.15% | 100.00% | 64.15% |
-| <img src="homepage/static/images/logo-deepseek.png" alt="" width="18"> DeepSeek-V4.1-Flash-1017 | DeepSeek | 26 | 53 | 49.06% | 100.00% | 49.06% |
+| <img src="homepage/static/images/logo-deepseek.png" alt="" width="18"> DeepSeek-V4.1-Flash | DeepSeek | 26 | 53 | 49.06% | 100.00% | 49.06% |
 | <img src="homepage/static/images/logo-grok.png" alt="" width="18"> Grok 4.6 | SpaceXAI | 24 | 47 | 45.28% | 88.68% | 51.06% |
 | <img src="homepage/static/images/logo-kimi.png" alt="" width="18"> Kimi K3 | Moonshot AI | 22 | 53 | 41.51% | 100.00% | 41.51% |
-| <img src="homepage/static/images/logo-mimo.png" alt="" width="18"> MiMo-V2.6-Flash-MOPD | Xiaomi | 22 | 53 | 41.51% | 100.00% | 41.51% |
+| <img src="homepage/static/images/logo-mimo.png" alt="" width="18"> MiMo-V2.6-Flash | Xiaomi | 22 | 53 | 41.51% | 100.00% | 41.51% |
 | <img src="homepage/static/images/logo-chatgpt.png" alt="" width="18"> GPT-5.6 Sol | OpenAI | 18 | 52 | 33.96% | 98.11% | 34.62% |
 | <img src="homepage/static/images/logo-minimax.png" alt="" width="18"> MiniMax-M3.1-Flash | MiniMax | 18 | 52 | 33.96% | 98.11% | 34.62% |
-| <img src="homepage/static/images/logo-qwen.png" alt="" width="18"> Qwen3.8-Flash-Next | Alibaba | 18 | 52 | 33.96% | 98.11% | 34.62% |
-| <img src="homepage/static/images/logo-ernie.png" alt="" width="18"> ERNIE-5.5-Flash-Preview | Baidu | 16 | 53 | 30.19% | 100.00% | 30.19% |
+| <img src="homepage/static/images/logo-qwen.png" alt="" width="18"> Qwen3.8-Flash | Alibaba | 18 | 52 | 33.96% | 98.11% | 34.62% |
+| <img src="homepage/static/images/logo-ernie.png" alt="" width="18"> ERNIE-5.5-Flash | Baidu | 16 | 53 | 30.19% | 100.00% | 30.19% |
 | <img src="homepage/static/images/logo-glm.png" alt="" width="18"> GLM-5.3 | Zhipu AI | 14 | 31 | 26.42% | 58.49% | 45.16% |
 | **Pooled** | | 212 | 499 | 40.00% | 94.15% | 42.48% |
 | **10-Model Oracle** | | 39 | 53 | 73.58% | 100.00% | 73.58% |
