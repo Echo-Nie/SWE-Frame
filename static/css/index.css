@@ -224,7 +224,13 @@ h2 {
   transition: border-color 0.15s ease;
 }
 .benchmark-figures a:hover { border-color: #b8c7d9; }
-.benchmark-figures img { display: block; width: 100%; height: auto; }
+.benchmark-figures img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
 .benchmark-figures figcaption {
   margin: 8px 4px 0;
   color: var(--muted);
