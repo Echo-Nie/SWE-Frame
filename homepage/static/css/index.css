@@ -58,6 +58,7 @@ sup { font-size: .68em; vertical-align: .52em; line-height: 0; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   min-height: 37px;
   padding: 6px 17px;
   font-size: 14px;
@@ -67,8 +68,10 @@ sup { font-size: .68em; vertical-align: .52em; line-height: 0; }
   text-decoration: none;
   border: 1px solid #b5c3cf;
 }
+.resources :is(img, svg) { width: 1.22em; height: 1.22em; flex: none; }
+.resources .github-icon { color: var(--title); }
 .resources a:hover { border-color: currentColor; text-decoration: underline; }
-.resources .soon { border-color: #d8d8d8; color: var(--muted); gap: 7px; }
+.resources .soon { border-color: #d8d8d8; color: var(--muted); }
 .resources small { font-size: 12px; font-weight: 400; }
 section { margin-top: 58px; }
 #abstract { margin-top: 45px; }
@@ -105,9 +108,7 @@ tbody th { font-weight: 500; }
 .model { display: flex; align-items: center; gap: 10px; }
 .model img { width: 22px; height: 22px; object-fit: contain; flex: none; }
 tbody tr:first-child > * { padding-top: 12px; }
-tbody tr:last-child > *, tfoot tr:last-child > * { padding-bottom: 12px; }
-tfoot tr:first-child > * { padding-top: 16px; }
-tfoot th { padding-left: 40px; font-weight: 600; }
+tbody tr:last-child > * { padding-bottom: 12px; }
 .table-note { margin: 14px auto 0; font-size: 16px; line-height: 1.45; }
 #acknowledgements p { font-size: 18px; }
 #citation, footer { max-width: 780px; margin-inline: auto; }
@@ -134,14 +135,13 @@ footer { display: flex; justify-content: space-between; padding-block: 30px 42px
 @media (max-width: 959px) {
   th, td { padding-inline: 5px; font-size: 14px; }
   thead th { font-size: 13px; white-space: normal; }
-  tfoot th { padding-left: 37px; }
   .byline { font-size: 17px; column-gap: 15px; text-wrap: balance; }
 }
 @media (max-width: 790px) {
+  .resources { max-width: 460px; margin-inline: auto; }
   .model { gap: 6px; }
   .model img { width: 19px; height: 19px; }
   tbody th { white-space: normal; text-wrap: balance; }
-  tfoot th { padding-left: 30px; }
 }
 @media (max-width: 650px) {
   header, main, footer { width: min(100% - 32px, 960px); }
@@ -154,7 +154,7 @@ footer { display: flex; justify-content: space-between; padding-block: 30px 42px
   .institutions { margin-top: 13px; font-size: 12.5px; line-height: 1.6; }
   .author-note { font-size: 12px; text-wrap: balance; }
   .resources { margin-top: 19px; gap: 8px; }
-  .resources > * { font-size: 13px; padding-inline: 13px; min-height: 34px; }
+  .resources > * { font-size: 13px; padding-inline: 10px; min-height: 34px; gap: 5px; }
   .resources small { font-size: 11px; }
   section, #abstract { margin-top: 39px; }
   section > h2 { margin-bottom: 15px; }
@@ -164,7 +164,7 @@ footer { display: flex; justify-content: space-between; padding-block: 30px 42px
   pre { padding: 14px; font-size: 12px; }
 
   /* The provider stays with the corresponding model on narrow screens. */
-  table, thead, tbody, tfoot { display: block; }
+  table, thead, tbody { display: block; }
   table { --mark: 18px; --gap: 5px; }
   tr {
     display: grid;
@@ -177,19 +177,21 @@ footer { display: flex; justify-content: space-between; padding-block: 30px 42px
   tr > :nth-child(2) { grid-column: 1; grid-row: 2; }
   tr > :nth-child(n+3) { grid-row: 1 / 3; }
   tr > :is(th,td), thead tr th,
-  :is(tbody,tfoot) tr:is(:first-child,:last-child) > * {
+  tbody tr:is(:first-child,:last-child) > * {
     padding: 0;
     font-size: clamp(11px, 3.1vw, 14px);
   }
   thead tr th { white-space: normal; }
   thead th:nth-child(6) button { max-width: 3.9em; }
-  tbody tr:last-child, tfoot tr:first-child { padding-block: 10px; }
+  tbody tr:last-child { padding-block: 10px; }
   thead tr > :is(th,td) { font-size: clamp(10px, 2.95vw, 13px); }
   tbody tr > :nth-child(2) { padding: 2px 0 0 calc(var(--mark) + var(--gap)); color: var(--muted); font-size: 11px; }
   .model { gap: var(--gap); }
   .model img { width: var(--mark); height: var(--mark); }
-  tfoot tr > :first-child { grid-row: 1 / 3; white-space: normal; }
-  tfoot tr > :nth-child(2) { display: none; }
+}
+@media (max-width: 379px) {
+  .resources { gap: 6px; }
+  .resources > * { padding-inline: 6px; font-size: 12px; gap: 4px; }
 }
 @media (max-width: 359px) {
   header, main, footer { width: calc(100% - 22px); }

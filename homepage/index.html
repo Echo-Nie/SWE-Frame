@@ -11,7 +11,7 @@
   <meta property="og:description" content="A benchmark of coding agents on deep learning framework development.">
   <meta property="og:image" content="https://echo-nie.github.io/SWE-Frame/static/images/overview.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="static/css/index.css?v=780b6041cb">
+  <link rel="stylesheet" href="static/css/index.css?v=829e421fda">
   <script src="static/js/results.js?v=7608a10cb7" defer></script>
 </head>
 <body>
@@ -28,11 +28,32 @@
     </div>
     <p class="author-note">* Equal contribution. Corresponding authors are Rui Xie, Wei Ye, and Shikun Zhang.</p>
     <nav class="resources" aria-label="Paper and resources">
-      <span class="soon" aria-disabled="true">Paper <small>arXiv coming soon</small></span>
-      <a href="https://github.com/Echo-Nie/SWE-Frame">GitHub</a>
-      <a href="https://huggingface.co/datasets/yuxuanie/SWE-Frame">Hugging Face</a>
-      <a href="#leaderboard">Leaderboard</a>
-      <a href="#citation">BibTeX</a>
+      <span class="soon" aria-disabled="true">
+        <img src="static/images/logo-arxiv.svg" alt="" width="17" height="17">
+        Paper <small>arXiv coming soon</small>
+      </span>
+      <a href="https://github.com/Echo-Nie/SWE-Frame">
+        <svg class="github-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .7a11.3 11.3 0 0 0-3.57 22c.57.1.77-.25.77-.55v-2.2c-3.16.69-3.82-1.34-3.82-1.34-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.52-.29-5.17-1.26-5.17-5.59 0-1.23.44-2.24 1.17-3.03-.12-.29-.51-1.44.11-2.99 0 0 .95-.3 3.11 1.16A10.8 10.8 0 0 1 12 6.03c.96 0 1.92.13 2.82.38 2.16-1.47 3.11-1.16 3.11-1.16.62 1.55.23 2.7.11 2.99.73.79 1.17 1.8 1.17 3.03 0 4.34-2.65 5.3-5.18 5.58.41.35.77 1.04.77 2.1v3.2c0 .3.2.66.78.55A11.3 11.3 0 0 0 12 .7Z"/></svg>
+        GitHub
+      </a>
+      <a href="https://huggingface.co/datasets/yuxuanie/SWE-Frame">
+        <img src="static/images/logo-huggingface.svg" alt="" width="18" height="18">
+        Hugging Face
+      </a>
+      <a href="#leaderboard">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="2" y="9" width="5.5" height="12" rx="1"/>
+          <rect x="9.25" y="3" width="5.5" height="18" rx="1"/>
+          <rect x="16.5" y="13" width="5.5" height="8" rx="1"/>
+        </svg>
+        Leaderboard
+      </a>
+      <a href="#citation">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M3 5h8v7c0 4.5-2.2 7-7.1 8L3 17.3C6 16.5 7.4 15.2 7.5 13H3zM14 5h8v7c0 4.5-2.2 7-7.1 8l-.9-2.7c3-.8 4.4-2.1 4.5-4.3H14z"/>
+        </svg>
+        BibTeX
+      </a>
     </nav>
   </header>
 
@@ -116,12 +137,8 @@
             <td>Zhipu AI</td><td>14</td><td>31</td><td>26.42%</td><td>58.49%</td><td>45.16%</td>
           </tr>
         </tbody>
-        <tfoot>
-          <tr><th scope="row">Pooled</th><td></td><td>212</td><td>499</td><td>40.00%</td><td>94.15%</td><td>42.48%</td></tr>
-          <tr><th scope="row">10-Model Oracle</th><td></td><td>39</td><td>53</td><td>73.58%</td><td>100.00%</td><td>73.58%</td></tr>
-        </tfoot>
       </table>
-      <p id="metrics" class="table-note">Each model gets one attempt per task with the same tools and budget. Pass@1 counts all attempts. Conditional Pass@1 considers only valid submissions. The oracle counts each task solved by at least one model.</p>
+      <p id="metrics" class="table-note">Each model gets one attempt per task with the same tools and budget. Pass@1 counts all attempts. Conditional Pass@1 considers only valid submissions.</p>
     </section>
 
     <section id="findings">
