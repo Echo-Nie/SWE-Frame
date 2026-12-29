@@ -129,7 +129,6 @@ code span:not(:first-child, :last-child) { padding-left: 4ch; text-indent: -4ch;
 footer { display: flex; justify-content: space-between; padding-block: 30px 42px; font: 14px var(--sans); color: var(--muted); }
 
 @media (min-width: 875px) {
-  h1 span { display: block; }
   .line { flex-basis: 100%; display: flex; justify-content: center; column-gap: inherit; }
 }
 @media (max-width: 959px) {

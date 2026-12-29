@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development</title>
+  <title>SWE-Frame: An Execution-Bound Benchmark for Deep Learning Framework Development</title>
   <meta name="description" content="SWE-Frame evaluates 10 coding agents on 53 PaddlePaddle tasks, pairing Chinese developer requests with executable tests across 530 attempts.">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SWE-Frame: Benchmarking Coding Agents on Deep Learning Framework Development">
+  <meta property="og:title" content="SWE-Frame: An Execution-Bound Benchmark for Deep Learning Framework Development">
   <meta property="og:description" content="A benchmark of coding agents on deep learning framework development.">
   <meta property="og:image" content="https://echo-nie.github.io/SWE-Frame/static/images/overview.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="static/css/index.css?v=829e421fda">
+  <link rel="stylesheet" href="static/css/index.css?v=812c4fd646">
   <script src="static/js/results.js?v=7608a10cb7" defer></script>
 </head>
 <body>
   <header id="top">
-    <h1><span>SWE-Frame: Benchmarking Coding Agents on</span> <span>Deep Learning Framework Development</span></h1>
+    <h1>SWE-Frame: An <span class="name">Execution-Bound</span> Benchmark for Deep Learning Framework Development</h1>
     <div class="byline" aria-label="Authors">
       <span class="line"><span>Yuxuan Nie<sup>1*</sup></span> <span>Zhongkai Sun<sup>2*</sup></span> <span>Zhuoxin Liu<sup>2</sup></span> <span>Xujun Chen<sup>7</sup></span> <span>Wenfei Qi<sup>4</sup></span></span>
       <span class="line"><span>Chuan Tian<sup>7</sup></span> <span>Ziquan Wang<sup>3</sup></span> <span>Shun Liu<sup>7</sup></span> <span>Zheyu Zhang<sup>6</sup></span> <span>Guohao Yang<sup>8</sup></span></span>
@@ -60,7 +60,7 @@
   <main>
     <section id="abstract">
       <h2>Abstract</h2>
-      <p>A framework patch can produce the right tensor once and fail when the same graph runs again. Can coding agents infer which execution conditions matter when implementing a request? We introduce <span class="name">SWE-Frame</span>, a benchmark of 53 PaddlePaddle tasks that pair Chinese developer requests with executable tests. Across 530 attempts, 10 models produce 212 passing patches (40.00%). The best model solves 34 tasks (64.15%).</p>
+      <p>A framework patch can produce the right tensor once and fail when the same graph runs again. Can coding agents infer which execution conditions matter when implementing a request? We introduce <span class="name">SWE-Frame</span>, an execution-bound benchmark of 53 PaddlePaddle tasks that pair Chinese developer requests with executable tests. Across 530 attempts, 10 models produce 212 passing patches (40.00%). The best model solves 34 tasks (64.15%).</p>
       <p>We find three patterns. First, file coverage is an imperfect measure of correctness. Of 278 patches touching every reference file, 140 fail. Conversely, 74 successful patches omit at least one such file. Second, successful and unsuccessful runs differ by just 0.7 tool calls before the first edit. Afterward, unsuccessful runs average 29.1 more calls, a gap concentrated in specialized runtimes. Third, Pass@1 falls from 44.4% on standard CPU tasks to 37.7% on specialized tasks, reaching 30.0% on device paths and 12.5% on distributed tasks. A strong rank correlation (ρ = 0.851) masks a reversal between Kimi K3 and DeepSeek-V4.1-Flash. These findings suggest that agents should test competing interpretations of a request under the execution conditions that distinguish them.</p>
     </section>
 
@@ -174,7 +174,7 @@
         <button type="button" class="copy" aria-live="polite" hidden>Copy BibTeX</button>
       </div>
       <pre><code id="bibtex"><span>@misc{nie2026sweframe,</span>
-<span>  title  = {{SWE-Frame}: Benchmarking Coding Agents on Deep Learning Framework Development},</span>
+<span>  title  = {{SWE-Frame}: An Execution-Bound Benchmark for Deep Learning Framework Development},</span>
 <span>  author = {Yuxuan Nie and Zhongkai Sun and Zhuoxin Liu and Xujun Chen and Wenfei Qi and Chuan Tian and Ziquan Wang and Shun Liu and Zheyu Zhang and Guohao Yang and Jun Zhang and Rui Xie and Wei Ye and Shikun Zhang},</span>
 <span>  year   = {2026},</span>
 <span>  url    = {https://echo-nie.github.io/SWE-Frame/}</span>
