@@ -116,15 +116,3 @@ PaddlePaddle code and material from [PaddlePaddle/community](https://github.com/
 We thank our friends from the PaddlePaddle open-source community, Xujun Chen, Wenfei Qi, Chuan Tian, Ziquan Wang, Shun Liu, Zheyu Zhang, Guohao Yang, Zhuoxin Liu, and Jun Zhang. Their firsthand experience with framework development and their practical advice helped us turn real engineering tasks into an executable benchmark.
 
 We are especially grateful to our advisors, Rui Xie, Wei Ye, and Shikun Zhang, for their guidance and support throughout this work. Our discussions with them shaped the research questions, the design of SWE-Frame, and how we present our findings.
-
-## BibTeX
-
-```bibtex
-@article{nie2026sweframe,
-  title   = {{SWE-Frame: An Execution-Bound Benchmark for Deep Learning Framework Development}},
-  author  = {Yuxuan Nie and Zhongkai Sun and Zhuoxin Liu and Xujun Chen and Wenfei Qi and Chuan Tian and Ziquan Wang and Shun Liu and Zheyu Zhang and Guohao Yang and Jun Zhang and Rui Xie and Wei Ye and Shikun Zhang},
-  journal = {arXiv preprint},
-  year    = {2026},
-  url     = {https://echo-nie.github.io/SWE-Frame/}
-}
-```

@@ -112,22 +112,7 @@ tbody tr:first-child > * { padding-top: 12px; }
 tbody tr:last-child > * { padding-bottom: 12px; }
 .table-note { margin: 14px auto 0; font-size: 16px; line-height: 1.45; }
 #acknowledgements p { font-size: 18px; }
-#citation, footer { max-width: 780px; margin-inline: auto; }
-.citation-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
-.copy { color: var(--link); font: 500 14px var(--sans); }
-.copy:hover { text-decoration: underline; }
-pre {
-  margin: 0;
-  padding: 20px 22px;
-  background: #f6f6f6;
-  font: 13px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-code { display: grid; min-width: 0; font: inherit; }
-code span { min-width: 0; }
-code span:not(:first-child, :last-child) { padding-left: 4ch; text-indent: -4ch; }
-footer { display: flex; justify-content: space-between; padding-block: 30px 42px; font: 14px var(--sans); color: var(--muted); }
+footer { max-width: 780px; margin-inline: auto; display: flex; justify-content: space-between; padding-block: 30px 42px; font: 14px var(--sans); color: var(--muted); }
 
 @media (min-width: 875px) {
   .line { flex-basis: 100%; display: flex; justify-content: center; column-gap: inherit; }
@@ -161,7 +146,6 @@ footer { display: flex; justify-content: space-between; padding-block: 30px 42px
   h2 { font-size: 25px; }
   figure, figure + figure, #findings figure + figure { margin-top: 25px; }
   figcaption, .table-note { font-size: 16px; margin-top: 10px; }
-  pre { padding: 14px; font-size: 12px; }
 
 }
 
@@ -190,7 +174,7 @@ footer { display: flex; justify-content: space-between; padding-block: 30px 42px
   }
   tbody th { grid-column: 1/4; font-weight: 600; white-space: normal; }
   tbody tr > :nth-child(2) { grid-column: 4/6; text-align: right; color: var(--muted); }
-  tbody td:nth-child(3), tbody td:nth-child(8) { text-align: left; }
+  tbody td:nth-child(3) { text-align: left; }
   tbody td:nth-child(n+3)::before {
     content: attr(data-label);
     display: block;
@@ -199,7 +183,4 @@ footer { display: flex; justify-content: space-between; padding-block: 30px 42px
     font-size: clamp(10px, 2.95vw, 13px);
     margin-bottom: 3px;
   }
-  tbody td:nth-child(8) { grid-column: 1/4; }
-  tbody td:nth-child(9) { grid-column: 4/6; }
-  tbody td:nth-child(n+8)::before { display: inline; margin-right: .5em; }
 }

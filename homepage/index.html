@@ -13,8 +13,8 @@
   <meta property="og:url" content="https://echo-nie.github.io/SWE-Frame/">
   <link rel="canonical" href="https://echo-nie.github.io/SWE-Frame/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="static/css/index.css?v=43579a060e5d">
-  <script src="static/js/results.js?v=7e0dab63cc63" defer></script>
+  <link rel="stylesheet" href="static/css/index.css?v=1e39f0c48cfc">
+  <script src="static/js/results.js?v=2b49d6aa28b4" defer></script>
 </head>
 <body>
   <header id="top">
@@ -50,12 +50,6 @@
         </svg>
         Leaderboard
       </a>
-      <a href="#citation">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M3 5h8v7c0 4.5-2.2 7-7.1 8L3 17.3C6 16.5 7.4 15.2 7.5 13H3zM14 5h8v7c0 4.5-2.2 7-7.1 8l-.9-2.7c3-.8 4.4-2.1 4.5-4.3H14z"/>
-        </svg>
-        BibTeX
-      </a>
     </nav>
   </header>
 
@@ -89,64 +83,57 @@
       <p>At least one model solves 39/53 tasks (73.58% oracle coverage). The 53 tasks split into 14 unsolved (0/10), 31 solved by some models (1–9/10), and 8 solved by all (10/10).</p>
       <table id="model-results" aria-labelledby="leaderboard" aria-describedby="metrics">
         <thead>
-          <tr><th scope="col">Model</th><th scope="col">Provider</th><th scope="col">Pass</th><th scope="col">Valid</th><th scope="col">Pass@1</th><th scope="col">Valid rate</th><th scope="col">Cond. Pass@1</th><th scope="col">Total</th><th scope="col">USD/pass</th></tr>
+          <tr><th scope="col">Model</th><th scope="col">Provider</th><th scope="col">Pass</th><th scope="col">Valid</th><th scope="col">Pass@1</th><th scope="col">Valid rate</th><th scope="col">Cond. Pass@1</th></tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-claude.png?v=97b53fb85b3b" width="22" height="22" alt=""><span>Claude Opus 5</span></span></th>
-            <td data-label="Provider">Anthropic</td><td data-label="Pass">34</td><td data-label="Valid">53</td><td data-label="Pass@1">64.15%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">64.15%</td><td data-label="Total">$325.58</td><td data-label="USD/pass">$9.58</td>
+            <td data-label="Provider">Anthropic</td><td data-label="Pass">34</td><td data-label="Valid">53</td><td data-label="Pass@1">64.15%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">64.15%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-deepseek.png?v=f98596fd7802" width="22" height="22" alt=""><span>DeepSeek-V4.1-Flash</span></span></th>
-            <td data-label="Provider">DeepSeek</td><td data-label="Pass">26</td><td data-label="Valid">53</td><td data-label="Pass@1">49.06%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">49.06%</td><td data-label="Total">$7.25</td><td data-label="USD/pass">$0.28</td>
+            <td data-label="Provider">DeepSeek</td><td data-label="Pass">26</td><td data-label="Valid">53</td><td data-label="Pass@1">49.06%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">49.06%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-grok.png?v=f10ec0b2322f" width="22" height="22" alt=""><span>Grok 4.6</span></span></th>
-            <td data-label="Provider">SpaceXAI</td><td data-label="Pass">24</td><td data-label="Valid">47</td><td data-label="Pass@1">45.28%</td><td data-label="Valid rate">88.68%</td><td data-label="Cond. Pass@1">51.06%</td><td data-label="Total">$164.27</td><td data-label="USD/pass">$6.84</td>
+            <td data-label="Provider">SpaceXAI</td><td data-label="Pass">24</td><td data-label="Valid">47</td><td data-label="Pass@1">45.28%</td><td data-label="Valid rate">88.68%</td><td data-label="Cond. Pass@1">51.06%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-kimi.png?v=61dab814520d" width="22" height="22" alt=""><span>Kimi K3</span></span></th>
-            <td data-label="Provider">Moonshot AI</td><td data-label="Pass">22</td><td data-label="Valid">53</td><td data-label="Pass@1">41.51%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">41.51%</td><td data-label="Total">$192.66</td><td data-label="USD/pass">$8.76</td>
+            <td data-label="Provider">Moonshot AI</td><td data-label="Pass">22</td><td data-label="Valid">53</td><td data-label="Pass@1">41.51%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">41.51%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-mimo.png?v=55d62bf11085" width="22" height="22" alt=""><span>MiMo-V2.6-Flash</span></span></th>
-            <td data-label="Provider">Xiaomi</td><td data-label="Pass">22</td><td data-label="Valid">53</td><td data-label="Pass@1">41.51%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">41.51%</td><td data-label="Total">$4.25</td><td data-label="USD/pass">$0.19</td>
+            <td data-label="Provider">Xiaomi</td><td data-label="Pass">22</td><td data-label="Valid">53</td><td data-label="Pass@1">41.51%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">41.51%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-chatgpt.png?v=5743dcb18259" width="22" height="22" alt=""><span>GPT-5.6 Sol</span></span></th>
-            <td data-label="Provider">OpenAI</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td><td data-label="Total">$1,838.76</td><td data-label="USD/pass">$102.15</td>
+            <td data-label="Provider">OpenAI</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-minimax.png?v=ec336a03c0a9" width="22" height="22" alt=""><span>MiniMax-M3.1-Flash</span></span></th>
-            <td data-label="Provider">MiniMax</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td><td data-label="Total">$24.24</td><td data-label="USD/pass">$1.35</td>
+            <td data-label="Provider">MiniMax</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-qwen.png?v=4a36e944efd4" width="22" height="22" alt=""><span>Qwen3.8-Flash</span></span></th>
-            <td data-label="Provider">Alibaba</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td><td data-label="Total">$47.24</td><td data-label="USD/pass">$2.62</td>
+            <td data-label="Provider">Alibaba</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-ernie.png?v=d3fb8778776b" width="22" height="22" alt=""><span>ERNIE-5.5-Flash</span></span></th>
-            <td data-label="Provider">Baidu</td><td data-label="Pass">16</td><td data-label="Valid">53</td><td data-label="Pass@1">30.19%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">30.19%</td><td data-label="Total">$145.21</td><td data-label="USD/pass">$9.08</td>
+            <td data-label="Provider">Baidu</td><td data-label="Pass">16</td><td data-label="Valid">53</td><td data-label="Pass@1">30.19%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">30.19%</td>
           </tr>
           <tr>
             <th scope="row"><span class="model"><img src="static/images/logo-glm.png?v=e53c9c5bfac0" width="22" height="22" alt=""><span>GLM-5.3</span></span></th>
-            <td data-label="Provider">Zhipu AI</td><td data-label="Pass">14</td><td data-label="Valid">31</td><td data-label="Pass@1">26.42%</td><td data-label="Valid rate">58.49%</td><td data-label="Cond. Pass@1">45.16%</td><td data-label="Total">$117.67</td><td data-label="USD/pass">$8.41</td>
+            <td data-label="Provider">Zhipu AI</td><td data-label="Pass">14</td><td data-label="Valid">31</td><td data-label="Pass@1">26.42%</td><td data-label="Valid rate">58.49%</td><td data-label="Cond. Pass@1">45.16%</td>
           </tr>
         </tbody>
       </table>
       <p id="metrics" class="table-note">A valid patch contains a complete, nonempty change to production code, even if it fails to build. Pass@1 and valid rate use all 53 attempts per model. Conditional Pass@1 uses only valid patches.</p>
-      <p class="table-note">Costs apply public API rates to recorded tokens across all attempts. Only reported cache hits receive the read rate. The estimates are conservative for ERNIE and Qwen. The GPT-5.6 Sol estimate excludes cache discounts and is an upper bound.</p>
     </section>
 
     <section id="findings">
       <h2>Key Findings</h2>
       <p><strong>File coverage and correctness.</strong> Of 278 valid patches that touch every reference file, 140 fail and 49.6% pass. Conversely, 74 of the 212 passing patches (34.9%) omit at least one reference file.</p>
-      <figure>
-        <a href="static/images/results/fig_mcnemar_pareto.png?v=ac791d043d1f" aria-label="Open full-size figure. Cost and accuracy">
-          <img src="static/images/results/fig_mcnemar_pareto.png?v=ac791d043d1f" width="3000" height="1322" alt="Exact paired McNemar comparisons and Pass@1 against cost per solved task on a log scale.">
-        </a>
-        <figcaption><strong>Cost and accuracy.</strong> The cost–accuracy frontier runs from MiMo-V2.6-Flash ($0.19 per solved task) through DeepSeek-V4.1-Flash ($0.28) to Claude Opus 5 ($9.58).</figcaption>
-      </figure>
       <figure>
         <a href="static/images/results/fig_trajectory.png?v=5de713c013ef" aria-label="Open full-size figure. The gap opens after the first edit">
           <img src="static/images/results/fig_trajectory.png?v=5de713c013ef" width="3000" height="858" alt="Tool-call distributions for 212 passing and 287 failing patches before and after the first edit.">
@@ -164,20 +151,6 @@
     <section id="acknowledgements">
       <h2>Acknowledgements</h2>
       <p>We thank our colleagues in the PaddlePaddle community for their feedback on task selection and testing. We are grateful to Rui Xie, Wei Ye, and Shikun Zhang for their guidance throughout this work.</p>
-    </section>
-
-    <section id="citation" aria-labelledby="citation-heading">
-      <div class="citation-head">
-        <h2 id="citation-heading">BibTeX</h2>
-        <button type="button" class="copy" aria-live="polite" hidden>Copy BibTeX</button>
-      </div>
-      <pre><code id="bibtex"><span>@article{nie2026sweframe,</span>
-<span>  title   = {{SWE-Frame: An Execution-Bound Benchmark for Deep Learning Framework Development}},</span>
-<span>  author  = {Yuxuan Nie and Zhongkai Sun and Zhuoxin Liu and Xujun Chen and Wenfei Qi and Chuan Tian and Ziquan Wang and Shun Liu and Zheyu Zhang and Guohao Yang and Jun Zhang and Rui Xie and Wei Ye and Shikun Zhang},</span>
-<span>  journal = {arXiv preprint},</span>
-<span>  year    = {2026},</span>
-<span>  url     = {https://echo-nie.github.io/SWE-Frame/}</span>
-<span>}</span></code></pre>
     </section>
   </main>
 
