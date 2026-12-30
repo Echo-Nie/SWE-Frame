@@ -12,27 +12,9 @@ for (const header of headers.slice(2)) {
     const ascending = header.getAttribute('aria-sort') === 'descending';
     for (const cell of headers) cell.removeAttribute('aria-sort');
     header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
-    const number = row => Number(row.cells[header.cellIndex].textContent.replace(/[$,%]/g, ''));
+    const number = row => parseFloat(row.cells[header.cellIndex].textContent);
     const rows = Array.from(body.rows);
     rows.sort((a, b) => (ascending ? 1 : -1) * (number(a) - number(b)));
     body.append(...rows);
   });
 }
-
-const copy = document.querySelector('.copy');
-const entry = document.getElementById('bibtex');
-copy.hidden = false;
-copy.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(entry.textContent);
-    copy.textContent = 'Copied';
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(entry);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    copy.textContent = 'Selected for copying';
-  }
-  setTimeout(() => { copy.textContent = 'Copy BibTeX'; }, 2200);
-});
