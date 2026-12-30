@@ -12,7 +12,7 @@ for (const header of headers.slice(2)) {
     const ascending = header.getAttribute('aria-sort') === 'descending';
     for (const cell of headers) cell.removeAttribute('aria-sort');
     header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
-    const number = row => parseFloat(row.cells[header.cellIndex].textContent);
+    const number = row => Number(row.cells[header.cellIndex].textContent.replace(/[$,%]/g, ''));
     const rows = Array.from(body.rows);
     rows.sort((a, b) => (ascending ? 1 : -1) * (number(a) - number(b)));
     body.append(...rows);
