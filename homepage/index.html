@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SWE-Frame: An Execution-Bound Benchmark for Deep Learning Framework Development</title>
-  <meta name="description" content="SWE-Frame evaluates 10 coding agents on 53 PaddlePaddle tasks, pairing Chinese developer requests with executable tests across 530 attempts.">
+  <meta name="description" content="SWE-Frame evaluates coding agents on 53 development tasks in PaddlePaddle, where source code, compiled binaries, and runtime context jointly determine behavior.">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SWE-Frame: An Execution-Bound Benchmark for Deep Learning Framework Development">
-  <meta property="og:description" content="A benchmark of coding agents on deep learning framework development.">
-  <meta property="og:image" content="https://echo-nie.github.io/SWE-Frame/static/images/overview.png">
+  <meta property="og:description" content="SWE-Frame evaluates coding agents on 53 development tasks in PaddlePaddle, where source code, compiled binaries, and runtime context jointly determine behavior.">
+  <meta property="og:image" content="https://echo-nie.github.io/SWE-Frame/static/images/overview.png?v=f174cc75b836">
+  <meta property="og:url" content="https://echo-nie.github.io/SWE-Frame/">
+  <link rel="canonical" href="https://echo-nie.github.io/SWE-Frame/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="static/css/index.css?v=812c4fd646">
-  <script src="static/js/results.js?v=7608a10cb7" defer></script>
+  <link rel="stylesheet" href="static/css/index.css?v=43579a060e5d">
+  <script src="static/js/results.js?v=7e0dab63cc63" defer></script>
 </head>
 <body>
   <header id="top">
@@ -20,13 +22,13 @@
     <div class="byline" aria-label="Authors">
       <span class="line"><span>Yuxuan Nie<sup>1*</sup></span> <span>Zhongkai Sun<sup>2*</sup></span> <span>Zhuoxin Liu<sup>2</sup></span> <span>Xujun Chen<sup>7</sup></span> <span>Wenfei Qi<sup>4</sup></span></span>
       <span class="line"><span>Chuan Tian<sup>7</sup></span> <span>Ziquan Wang<sup>3</sup></span> <span>Shun Liu<sup>7</sup></span> <span>Zheyu Zhang<sup>6</sup></span> <span>Guohao Yang<sup>8</sup></span></span>
-      <span class="line"><span>Jun Zhang<sup>5</sup></span> <span>Rui Xie<sup>1</sup></span> <span>Wei Ye<sup>1</sup></span> <span>Shikun Zhang<sup>1</sup></span></span>
+      <span class="line"><span>Jun Zhang<sup>5</sup></span> <span>Rui Xie<sup>1†</sup></span> <span>Wei Ye<sup>1†</sup></span> <span>Shikun Zhang<sup>1†</sup></span></span>
     </div>
     <div class="institutions" aria-label="Affiliations">
       <span class="line"><span><sup>1</sup>Peking University</span> <span><sup>2</sup>Baidu Inc.</span> <span><sup>3</sup>Beihang University</span> <span><sup>4</sup>University of Southern California</span></span>
       <span class="line"><span><sup>5</sup>Beyond.AI</span> <span><sup>6</sup>Beijing Institute of Technology</span> <span><sup>7</sup>Independent</span> <span><sup>8</sup>University of Texas at San Antonio</span></span>
     </div>
-    <p class="author-note">* Equal contribution. Corresponding authors are Rui Xie, Wei Ye, and Shikun Zhang.</p>
+    <p class="author-note">* Equal contribution. &nbsp; † Corresponding authors.</p>
     <nav class="resources" aria-label="Paper and resources">
       <span class="soon" aria-disabled="true">
         <img src="static/images/logo-arxiv.svg" alt="" width="17" height="17">
@@ -59,107 +61,103 @@
 
   <main>
     <section id="abstract">
-      <h2>Abstract</h2>
-      <p>A framework patch can produce the right tensor once and fail when the same graph runs again. Can coding agents infer which execution conditions matter when implementing a request? We introduce <span class="name">SWE-Frame</span>, an execution-bound benchmark of 53 PaddlePaddle tasks that pair Chinese developer requests with executable tests. Across 530 attempts, 10 models produce 212 passing patches (40.00%). The best model solves 34 tasks (64.15%).</p>
-      <p>We find three patterns. First, file coverage is an imperfect measure of correctness. Of 278 patches touching every reference file, 140 fail. Conversely, 74 successful patches omit at least one such file. Second, successful and unsuccessful runs differ by just 0.7 tool calls before the first edit. Afterward, unsuccessful runs average 29.1 more calls, a gap concentrated in specialized runtimes. Third, Pass@1 falls from 44.4% on standard CPU tasks to 37.7% on specialized tasks, reaching 30.0% on device paths and 12.5% on distributed tasks. A strong rank correlation (ρ = 0.851) masks a reversal between Kimi K3 and DeepSeek-V4.1-Flash. These findings suggest that agents should test competing interpretations of a request under the execution conditions that distinguish them.</p>
+      <h2>Overview</h2>
+      <p>In AI infrastructure and layered systems software, source code, compiled binaries, and runtime context jointly determine program behavior. SWE-Frame uses PaddlePaddle, a production deep learning framework, to test how coding agents carry a request from a Python interface through native operators, graph compilers, and distributed runtimes.</p>
+      <p>We compare 18 single-process Standard CPU tasks with 35 Specialized tasks under the same scaffold, tools, and interaction budget. Across the ten models, Pass@1 falls from 44.4% to 37.7%. On Standard CPU tasks, successful and unsuccessful attempts make similar numbers of tool calls after editing. On Specialized tasks, the two groups diverge.</p>
     </section>
 
     <section id="benchmark">
       <h2>The Benchmark</h2>
-      <p>The 53 tasks span eight topics, from graph compilation to distributed training. Each pairs a Chinese developer request with a fixed revision of PaddlePaddle. Claude Code CLI connects to each model through a standard API endpoint. The agent sees the source tree and the instruction. An independent evaluator applies the submitted patch to a clean checkout, rebuilds affected native code, and runs tests held out from the agent.</p>
+      <p>The 53 tasks span 8 topics and 28 subtopics. Developers describe the requested behavior in Chinese, often mixing prose with English identifiers and code. On 17 tasks (32.1%), C++ or CUDA changes require a native rebuild. On 35 (66.0%), correctness depends on an execution mode, a device path, a loader worker, or a distributed process group.</p>
       <figure>
-        <a href="static/images/overview.png" aria-label="Open full-size figure. What SWE-Frame measures.">
-          <img src="static/images/overview.png" width="2600" height="1463" alt="A developer request spans Python APIs, native operators, kernels, gradients, and distributed execution.">
+        <a href="static/images/overview.png?v=f174cc75b836" aria-label="Open full-size figure. What SWE-Frame measures">
+          <img src="static/images/overview.png?v=f174cc75b836" width="3000" height="1688" alt="A single request can span Python APIs, language bindings, operators, kernels, gradients, and distributed execution.">
         </a>
-        <figcaption><strong>What SWE-Frame measures.</strong> A patch must implement the requested behavior, preserve existing behavior, build successfully, and run under the specified conditions.</figcaption>
+        <figcaption><strong>What SWE-Frame measures.</strong> A patch must implement the requested behavior (C1), preserve existing behavior (C2), build and load the intended implementation (C3), and pass in the required runtime (C4).</figcaption>
       </figure>
       <figure>
-        <a href="static/images/task_construction.png" aria-label="Open full-size figure. Task construction.">
-          <img src="static/images/task_construction.png" width="2600" height="1464" alt="A merged pull request becomes a pinned source tree, a developer instruction, a reference patch, and independent tests.">
+        <a href="static/images/task_construction.png?v=523d3c6031c4" aria-label="Open full-size figure. Task construction">
+          <img src="static/images/task_construction.png?v=523d3c6031c4" width="3000" height="1689" alt="A merged change becomes a pinned snapshot and an isolated task after two stages of review and executable validation.">
         </a>
-        <figcaption><strong>Task construction.</strong> Reviewers keep a task only if the unmodified revision fails the target checks and the reference implementation passes the full test suite.</figcaption>
+        <figcaption><strong>Task construction.</strong> The agent sees only a source snapshot without Git history and the Chinese instruction. The evaluator keeps the reference patch, tests, and environment specification separate. A task enters the benchmark when the base fails the new checks, passes the regression checks, and the reference passes both. See the <a href="https://github.com/Echo-Nie/SWE-Frame#task-packages">package layout and task index</a> (Tables 7 and 12).</figcaption>
       </figure>
     </section>
 
     <section id="results">
       <h2 id="leaderboard">Leaderboard</h2>
+      <p>Each of 10 models receives one attempt per task through a standard API endpoint. Of 530 attempts, 499 yield valid patches (94.15%) and 212 pass (40.00% Pass@1). Among valid patches, 42.48% pass.</p>
+      <p>At least one model solves 39/53 tasks (73.58% oracle coverage). The 53 tasks split into 14 unsolved (0/10), 31 solved by some models (1–9/10), and 8 solved by all (10/10).</p>
       <table id="model-results" aria-labelledby="leaderboard" aria-describedby="metrics">
         <thead>
-          <tr>
-            <th scope="col">Model</th>
-            <th scope="col">Provider</th>
-            <th scope="col">Pass</th>
-            <th scope="col">Valid</th>
-            <th scope="col" aria-sort="descending">Pass@1</th>
-            <th scope="col">Valid Rate</th>
-            <th scope="col">Cond. Pass@1</th>
-          </tr>
+          <tr><th scope="col">Model</th><th scope="col">Provider</th><th scope="col">Pass</th><th scope="col">Valid</th><th scope="col">Pass@1</th><th scope="col">Valid rate</th><th scope="col">Cond. Pass@1</th><th scope="col">Total</th><th scope="col">USD/pass</th></tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-claude.png?v=97b53fb85b" width="22" height="22" alt=""><span>Claude Opus 5</span></span></th>
-            <td>Anthropic</td><td>34</td><td>53</td><td>64.15%</td><td>100.00%</td><td>64.15%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-claude.png?v=97b53fb85b3b" width="22" height="22" alt=""><span>Claude Opus 5</span></span></th>
+            <td data-label="Provider">Anthropic</td><td data-label="Pass">34</td><td data-label="Valid">53</td><td data-label="Pass@1">64.15%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">64.15%</td><td data-label="Total">$325.58</td><td data-label="USD/pass">$9.58</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-deepseek.png?v=f98596fd78" width="22" height="22" alt=""><span>DeepSeek-V4.1-Flash</span></span></th>
-            <td>DeepSeek</td><td>26</td><td>53</td><td>49.06%</td><td>100.00%</td><td>49.06%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-deepseek.png?v=f98596fd7802" width="22" height="22" alt=""><span>DeepSeek-V4.1-Flash</span></span></th>
+            <td data-label="Provider">DeepSeek</td><td data-label="Pass">26</td><td data-label="Valid">53</td><td data-label="Pass@1">49.06%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">49.06%</td><td data-label="Total">$7.25</td><td data-label="USD/pass">$0.28</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-grok.png?v=f10ec0b232" width="22" height="22" alt=""><span>Grok 4.6</span></span></th>
-            <td>SpaceXAI</td><td>24</td><td>47</td><td>45.28%</td><td>88.68%</td><td>51.06%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-grok.png?v=f10ec0b2322f" width="22" height="22" alt=""><span>Grok 4.6</span></span></th>
+            <td data-label="Provider">SpaceXAI</td><td data-label="Pass">24</td><td data-label="Valid">47</td><td data-label="Pass@1">45.28%</td><td data-label="Valid rate">88.68%</td><td data-label="Cond. Pass@1">51.06%</td><td data-label="Total">$164.27</td><td data-label="USD/pass">$6.84</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-kimi.png?v=61dab81452" width="22" height="22" alt=""><span>Kimi K3</span></span></th>
-            <td>Moonshot AI</td><td>22</td><td>53</td><td>41.51%</td><td>100.00%</td><td>41.51%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-kimi.png?v=61dab814520d" width="22" height="22" alt=""><span>Kimi K3</span></span></th>
+            <td data-label="Provider">Moonshot AI</td><td data-label="Pass">22</td><td data-label="Valid">53</td><td data-label="Pass@1">41.51%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">41.51%</td><td data-label="Total">$192.66</td><td data-label="USD/pass">$8.76</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-mimo.png?v=55d62bf110" width="22" height="22" alt=""><span>MiMo-V2.6-Flash</span></span></th>
-            <td>Xiaomi</td><td>22</td><td>53</td><td>41.51%</td><td>100.00%</td><td>41.51%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-mimo.png?v=55d62bf11085" width="22" height="22" alt=""><span>MiMo-V2.6-Flash</span></span></th>
+            <td data-label="Provider">Xiaomi</td><td data-label="Pass">22</td><td data-label="Valid">53</td><td data-label="Pass@1">41.51%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">41.51%</td><td data-label="Total">$4.25</td><td data-label="USD/pass">$0.19</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-chatgpt.png?v=5743dcb182" width="22" height="22" alt=""><span>GPT-5.6 Sol</span></span></th>
-            <td>OpenAI</td><td>18</td><td>52</td><td>33.96%</td><td>98.11%</td><td>34.62%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-chatgpt.png?v=5743dcb18259" width="22" height="22" alt=""><span>GPT-5.6 Sol</span></span></th>
+            <td data-label="Provider">OpenAI</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td><td data-label="Total">$1,838.76</td><td data-label="USD/pass">$102.15</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-minimax.png?v=ec336a03c0" width="22" height="22" alt=""><span>MiniMax-M3.1-Flash</span></span></th>
-            <td>MiniMax</td><td>18</td><td>52</td><td>33.96%</td><td>98.11%</td><td>34.62%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-minimax.png?v=ec336a03c0a9" width="22" height="22" alt=""><span>MiniMax-M3.1-Flash</span></span></th>
+            <td data-label="Provider">MiniMax</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td><td data-label="Total">$24.24</td><td data-label="USD/pass">$1.35</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-qwen.png?v=4a36e944ef" width="22" height="22" alt=""><span>Qwen3.8-Flash</span></span></th>
-            <td>Alibaba</td><td>18</td><td>52</td><td>33.96%</td><td>98.11%</td><td>34.62%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-qwen.png?v=4a36e944efd4" width="22" height="22" alt=""><span>Qwen3.8-Flash</span></span></th>
+            <td data-label="Provider">Alibaba</td><td data-label="Pass">18</td><td data-label="Valid">52</td><td data-label="Pass@1">33.96%</td><td data-label="Valid rate">98.11%</td><td data-label="Cond. Pass@1">34.62%</td><td data-label="Total">$47.24</td><td data-label="USD/pass">$2.62</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-ernie.png?v=d3fb877877" width="22" height="22" alt=""><span>ERNIE-5.5-Flash</span></span></th>
-            <td>Baidu</td><td>16</td><td>53</td><td>30.19%</td><td>100.00%</td><td>30.19%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-ernie.png?v=d3fb8778776b" width="22" height="22" alt=""><span>ERNIE-5.5-Flash</span></span></th>
+            <td data-label="Provider">Baidu</td><td data-label="Pass">16</td><td data-label="Valid">53</td><td data-label="Pass@1">30.19%</td><td data-label="Valid rate">100.00%</td><td data-label="Cond. Pass@1">30.19%</td><td data-label="Total">$145.21</td><td data-label="USD/pass">$9.08</td>
           </tr>
           <tr>
-            <th scope="row"><span class="model"><img src="static/images/logo-glm.png?v=e53c9c5bfa" width="22" height="22" alt=""><span>GLM-5.3</span></span></th>
-            <td>Zhipu AI</td><td>14</td><td>31</td><td>26.42%</td><td>58.49%</td><td>45.16%</td>
+            <th scope="row"><span class="model"><img src="static/images/logo-glm.png?v=e53c9c5bfac0" width="22" height="22" alt=""><span>GLM-5.3</span></span></th>
+            <td data-label="Provider">Zhipu AI</td><td data-label="Pass">14</td><td data-label="Valid">31</td><td data-label="Pass@1">26.42%</td><td data-label="Valid rate">58.49%</td><td data-label="Cond. Pass@1">45.16%</td><td data-label="Total">$117.67</td><td data-label="USD/pass">$8.41</td>
           </tr>
         </tbody>
       </table>
-      <p id="metrics" class="table-note">Each model gets one attempt per task with the same tools and budget. Pass@1 counts all attempts. Conditional Pass@1 considers only valid submissions.</p>
+      <p id="metrics" class="table-note">A valid patch contains a complete, nonempty change to production code, even if it fails to build. Pass@1 and valid rate use all 53 attempts per model. Conditional Pass@1 uses only valid patches.</p>
+      <p class="table-note">Costs apply public API rates to recorded tokens across all attempts. Only reported cache hits receive the read rate. The estimates are conservative for ERNIE and Qwen. The GPT-5.6 Sol estimate excludes cache discounts and is an upper bound.</p>
     </section>
 
     <section id="findings">
       <h2>Key Findings</h2>
+      <p><strong>File coverage and correctness.</strong> Of 278 valid patches that touch every reference file, 140 fail and 49.6% pass. Conversely, 74 of the 212 passing patches (34.9%) omit at least one reference file.</p>
       <figure>
-        <a href="static/images/results/fig_mcnemar_pareto.png?v=ac4b1a4d9a" aria-label="Open full-size figure. Cost and accuracy.">
-          <img src="static/images/results/fig_mcnemar_pareto.png?v=ac4b1a4d9a" width="2800" height="1233" alt="A triangular matrix of paired McNemar tests beside Pass@1 versus projected cost per solved task on a logarithmic scale.">
+        <a href="static/images/results/fig_mcnemar_pareto.png?v=ac791d043d1f" aria-label="Open full-size figure. Cost and accuracy">
+          <img src="static/images/results/fig_mcnemar_pareto.png?v=ac791d043d1f" width="3000" height="1322" alt="Exact paired McNemar comparisons and Pass@1 against cost per solved task on a log scale.">
         </a>
-        <figcaption><strong>Cost and accuracy.</strong> Ten of 45 paired comparisons remain significant after Benjamini–Hochberg correction at 5%. At standard public API rates, MiMo-V2.6-Flash, DeepSeek-V4.1-Flash, and Claude&nbsp;Opus&nbsp;5 form the Pareto frontier at $0.19, $0.28, and $9.58 per solution, respectively.</figcaption>
+        <figcaption><strong>Cost and accuracy.</strong> The cost–accuracy frontier runs from MiMo-V2.6-Flash ($0.19 per solved task) through DeepSeek-V4.1-Flash ($0.28) to Claude Opus 5 ($9.58).</figcaption>
       </figure>
       <figure>
-        <a href="static/images/results/fig_trajectory.png?v=d44f1bb797" aria-label="Open full-size figure. When tool use diverges.">
-          <img src="static/images/results/fig_trajectory.png?v=d44f1bb797" width="2800" height="800" alt="Empirical distributions of tool calls in passing and failing attempts, split at the first file edit.">
+        <a href="static/images/results/fig_trajectory.png?v=5de713c013ef" aria-label="Open full-size figure. The gap opens after the first edit">
+          <img src="static/images/results/fig_trajectory.png?v=5de713c013ef" width="3000" height="858" alt="Tool-call distributions for 212 passing and 287 failing patches before and after the first edit.">
         </a>
-        <figcaption><strong>When tool use diverges.</strong> Before the first edit, the two groups differ by just 0.7 calls on average. After the edit, unsuccessful attempts use 29.1 more calls (task-clustered 95% CI [3.7, 57.1]).</figcaption>
+        <figcaption><strong>The gap opens after the first edit.</strong> Before the first edit, passing and failing patches average 65.8 vs. 65.1 tool calls (difference −0.7, not significant). Afterward, they average 73.0 vs. 102.0 (+29.1*, task-clustered 95% confidence interval [3.7, 57.1]). The gap after editing is −2.5 calls on Standard CPU tasks, +44.1 on Specialized tasks, and +63.9 on device paths. Differences use unrounded means, with passing attempts as the baseline.</figcaption>
       </figure>
       <figure>
-        <a href="static/images/results/fig_runtime.png?v=da3906cdd9" aria-label="Open full-size figure. Runtime-specific strengths.">
-          <img src="static/images/results/fig_runtime.png?v=da3906cdd9" width="3066" height="1066" alt="Pass rates by execution requirement and rank changes from standard CPU tasks to specialized tasks.">
+        <a href="static/images/results/fig_runtime.png?v=1911651e8a39" aria-label="Open full-size figure. Runtime changes the ranking">
+          <img src="static/images/results/fig_runtime.png?v=1911651e8a39" width="3000" height="1044" alt="Pass rates by execution requirement and model rankings on 18 Standard CPU and 35 Specialized tasks.">
         </a>
-        <figcaption><strong>Runtime-specific strengths.</strong> Model rankings correlate across the 18 standard CPU and 35 specialized tasks (Spearman’s ρ = 0.851). Yet Kimi K3 drops from second to fifth, while DeepSeek-V4.1-Flash rises from a tie for fourth to second.</figcaption>
+        <figcaption><strong>Runtime changes the ranking.</strong> Pass@1 falls to 30.0% on 11 device-path tasks and 12.5% on 4 distributed tasks. Despite a rank correlation of ρ = 0.851 between Standard CPU and Specialized tasks, Kimi K3 drops from 55.6% to 34.3% while DeepSeek-V4.1-Flash rises from 44.4% to 51.4%. On the 28 specialized tasks outside distributed and loader-worker settings, DeepSeek leads Kimi by 16 to 9 (exact McNemar p = 0.016). Across the two runtime groups, their relative advantage shifts by 28.3 percentage points (permutation p = 0.039).</figcaption>
       </figure>
     </section>
 
@@ -173,11 +171,12 @@
         <h2 id="citation-heading">BibTeX</h2>
         <button type="button" class="copy" aria-live="polite" hidden>Copy BibTeX</button>
       </div>
-      <pre><code id="bibtex"><span>@misc{nie2026sweframe,</span>
-<span>  title  = {{SWE-Frame}: An Execution-Bound Benchmark for Deep Learning Framework Development},</span>
-<span>  author = {Yuxuan Nie and Zhongkai Sun and Zhuoxin Liu and Xujun Chen and Wenfei Qi and Chuan Tian and Ziquan Wang and Shun Liu and Zheyu Zhang and Guohao Yang and Jun Zhang and Rui Xie and Wei Ye and Shikun Zhang},</span>
-<span>  year   = {2026},</span>
-<span>  url    = {https://echo-nie.github.io/SWE-Frame/}</span>
+      <pre><code id="bibtex"><span>@article{nie2026sweframe,</span>
+<span>  title   = {{SWE-Frame: An Execution-Bound Benchmark for Deep Learning Framework Development}},</span>
+<span>  author  = {Yuxuan Nie and Zhongkai Sun and Zhuoxin Liu and Xujun Chen and Wenfei Qi and Chuan Tian and Ziquan Wang and Shun Liu and Zheyu Zhang and Guohao Yang and Jun Zhang and Rui Xie and Wei Ye and Shikun Zhang},</span>
+<span>  journal = {arXiv preprint},</span>
+<span>  year    = {2026},</span>
+<span>  url     = {https://echo-nie.github.io/SWE-Frame/}</span>
 <span>}</span></code></pre>
     </section>
   </main>
