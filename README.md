@@ -12,19 +12,19 @@ Yuxuan Nie<sup>1*</sup>, Zhongkai Sun<sup>2*</sup>, Zhuoxin Liu<sup>2</sup>, Xuj
 
 In AI infrastructure and layered systems software, source code, compiled binaries, and runtime context jointly determine program behavior. SWE-Frame uses PaddlePaddle, a production deep learning framework, to test how coding agents carry a request from a Python interface through native operators, graph compilers, and distributed runtimes.
 
-The 53 tasks span 8 topics and 28 subtopics. Developers describe the requested behavior in Chinese, often mixing prose with English identifiers and code. On 17 tasks (32.1%), C++ or CUDA changes require a native rebuild. On 35 (66.0%), correctness depends on an execution mode, a device path, a loader worker, or a distributed process group.
+The 53 tasks span 8 topics and 28 subtopics. Developers describe the requested behavior in Chinese, often mixing prose with English identifiers and code. On 17 tasks (32.1%), C++ or CUDA changes require a native rebuild. On 37 (69.8%), the tests exercise a graph or execution mode, a device path, a loader worker, or a distributed process group.
 
-We compare 18 single-process Standard CPU tasks with 35 Specialized tasks under the same scaffold, tools, and interaction budget. Across the ten models, Pass@1 falls from 44.4% to 37.7%. On Standard CPU tasks, successful and unsuccessful attempts make similar numbers of tool calls after editing. On Specialized tasks, the two groups diverge.
+Under the same tools and interaction limits, agents solve 47.5% of attempts on 16 Standard CPU tasks and 37.0% on 37 Specialized tasks. We count explicit checks of graph conversion, compiler behavior or execution across modes in the latter group. A generic operator test harness alone does not qualify.
 
 ![How a change crosses Python interfaces, native operators, and runtime boundaries](assets/overview.png)
 
 ## Leaderboard
 
-Each of 10 models receives one attempt per task through a standard API endpoint. Of 530 attempts, 499 yield valid patches (94.15%) and 212 pass (40.00% Pass@1). Among valid patches, 42.48% pass.
+Each of 10 models receives one attempt per task through a standard API endpoint. Of 530 attempts, 499 yield valid patches (94.15%) and 213 pass (40.19% Pass@1). Among valid patches, 42.69% pass.
 
 | Model | Provider | Pass | Valid | Pass@1 | Valid rate | Cond. Pass@1 | Total | USD/pass |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| <img src="homepage/static/images/logo-claude.png" width="18" alt=""> Claude Opus 5 | Anthropic | 34 | 53 | 64.15% | 100.00% | 64.15% | $325.58 | $9.58 |
+| <img src="homepage/static/images/logo-claude.png" width="18" alt=""> Claude Opus 5 | Anthropic | 35 | 53 | 66.04% | 100.00% | 66.04% | $325.58 | $9.30 |
 | <img src="homepage/static/images/logo-deepseek.png" width="18" alt=""> DeepSeek-V4.1-Flash | DeepSeek | 26 | 53 | 49.06% | 100.00% | 49.06% | $7.25 | $0.28 |
 | <img src="homepage/static/images/logo-grok.png" width="18" alt=""> Grok 4.6 | SpaceXAI | 24 | 47 | 45.28% | 88.68% | 51.06% | $164.27 | $6.84 |
 | <img src="homepage/static/images/logo-kimi.png" width="18" alt=""> Kimi K3 | Moonshot AI | 22 | 53 | 41.51% | 100.00% | 41.51% | $192.66 | $8.76 |
@@ -37,17 +37,17 @@ Each of 10 models receives one attempt per task through a standard API endpoint.
 
 A valid patch contains a complete, nonempty change to production code, even if it fails to build. Pass@1 and valid rate use all 53 attempts per model. Conditional Pass@1 uses only valid patches. Costs apply public API rates to recorded tokens across all attempts. Only reported cache hits receive the read rate. The estimates are conservative for ERNIE and Qwen. The GPT-5.6 Sol estimate excludes cache discounts and is an upper bound.
 
-At least one model solves 39/53 tasks (73.58% oracle coverage). The 53 tasks split into 14 unsolved (0/10), 31 solved by some models (1–9/10), and 8 solved by all (10/10).
+At least one model solves 40/53 tasks (75.47% oracle coverage). The 53 tasks split into 13 unsolved (0/10), 32 solved by some models (1–9/10), and 8 solved by all (10/10).
 
 ## Key findings
 
-**File coverage and correctness.** Of 278 valid patches that touch every reference file, 140 fail and 49.6% pass. Conversely, 74 of the 212 passing patches (34.9%) omit at least one reference file.
+**Coverage and execution.** 140 of 278 patches touching every reference file fail. Conversely, 75 of 213 passing patches (35.2%) omit at least one. Reusing a fixed baseline binary would reject 63 of 63 passing patches with native edits on CPU-testable native tasks. Among 246 test failures, 94 pass a complete check but fail at a required execution boundary.
 
-**Cost and accuracy.** The cost–accuracy frontier runs from MiMo-V2.6-Flash ($0.19 per solved task) through DeepSeek-V4.1-Flash ($0.28) to Claude Opus 5 ($9.58).
+**Cost and accuracy.** The cost–accuracy frontier, ordered by cost per solved task, comprises MiMo-V2.6-Flash ($0.19), DeepSeek-V4.1-Flash ($0.28), Claude Opus 5 ($9.30).
 
-**The gap opens after the first edit.** Before the first edit, passing and failing patches average 65.8 vs. 65.1 tool calls (difference −0.7, not significant). Afterward, they average 73.0 vs. 102.0 (+29.1&#42;, task-clustered 95% confidence interval [3.7, 57.1]). The gap after editing is −2.5 calls on Standard CPU tasks, +44.1 on Specialized tasks, and +63.9 on device paths. Differences use unrounded means, with passing attempts as the baseline.
+**Work after the first edit.** Passing and unsuccessful patches average 65.6 and 65.3 calls before editing, then 72.8 and 102.3 afterward. The post-edit gap is +29.4 calls overall and +1.7 after accounting for task differences. The latter interval includes zero.
 
-**Runtime changes the ranking.** Pass@1 falls to 30.0% on 11 device-path tasks and 12.5% on 4 distributed tasks. Despite a rank correlation of ρ = 0.851 between Standard CPU and Specialized tasks, Kimi K3 drops from 55.6% to 34.3% while DeepSeek-V4.1-Flash rises from 44.4% to 51.4%. On the 28 specialized tasks outside distributed and loader-worker settings, DeepSeek leads Kimi by 16 to 9 (exact McNemar p = 0.016). Across the two runtime groups, their relative advantage shifts by 28.3 percentage points (permutation p = 0.039).
+**Runtime and model rankings.** Pass@1 is 45.4% on mode or graph tasks, 30.0% on device paths, 26.7% on loader workers, and 15.0% on distributed execution. These groups can overlap. Model ranks across Standard CPU and Specialized tasks have Spearman ρ = 0.663. In an exploratory comparison, Kimi K3 moves from 56.3% to 35.1% and DeepSeek-V4.1-Flash from 43.8% to 51.4%. The gap shifts by 28.7 percentage points (permutation p = 0.035, unadjusted). None of 45 shifts survives multiple-testing correction.
 
 ![Execution requirements and model ranks on Standard CPU and Specialized tasks](assets/runtime_rank_shift.png)
 

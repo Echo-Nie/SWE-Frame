@@ -1,9 +1,9 @@
 diff --git a/python/paddle/fluid/tests/unittests/test_dataloader_autotune.py b/python/paddle/fluid/tests/unittests/test_dataloader_autotune.py
 new file mode 100755
-index 0000000000000000000000000000000000000000..f834dc24fead91dac1a2ed1207736d89099840b9
+index 0000000000000000000000000000000000000000..44a45c8458e352da0e82ca505a01a2bab1302f6a
 --- /dev/null
 +++ b/python/paddle/fluid/tests/unittests/test_dataloader_autotune.py
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,88 @@
 +#   Copyright (c) 2022 PaddlePaddle Authors. All Rights Reserved.
 +#
 +# Licensed under the Apache License, Version 2.0 (the "License");
@@ -61,6 +61,11 @@ index 0000000000000000000000000000000000000000..f834dc24fead91dac1a2ed1207736d89
 +        set_autotune_config(True, 1)
 +        loader = DataLoader(
 +            self.dataset, batch_size=self.batch_size, num_workers=0)
++        self.assertIsInstance(loader.num_workers, int)
++        self.assertGreaterEqual(loader.num_workers, 0)
++        images, labels = next(iter(loader))
++        self.assertEqual(list(images.shape), [self.batch_size, 10])
++        self.assertEqual(list(labels.shape), [self.batch_size, 1])
 +
 +    def test_dataloader_disable_autotune(self):
 +        loader = DataLoader(
@@ -78,6 +83,11 @@ index 0000000000000000000000000000000000000000..f834dc24fead91dac1a2ed1207736d89
 +            self.dataset, batch_size=self.batch_size)
 +        loader = DataLoader(
 +            self.dataset, batch_sampler=batch_sampler, num_workers=2)
++        self.assertIsInstance(loader.num_workers, int)
++        self.assertGreaterEqual(loader.num_workers, 0)
++        images, labels = next(iter(loader))
++        self.assertEqual(list(images.shape), [self.batch_size, 10])
++        self.assertEqual(list(labels.shape), [self.batch_size, 1])
 +
 +
 +if __name__ == '__main__':

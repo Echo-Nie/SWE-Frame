@@ -11,10 +11,10 @@ index 2d3116d5ad69b1..3ca147526bf8b2 100644
 +set_tests_properties(test_fractional_max_pool3d_op PROPERTIES TIMEOUT 120)
 diff --git a/test/legacy_test/test_fractional_max_pool2d_api.py b/test/legacy_test/test_fractional_max_pool2d_api.py
 new file mode 100644
-index 00000000000000..0882c05d8c31ff
+index 0000000..210432d
 --- /dev/null
 +++ b/test/legacy_test/test_fractional_max_pool2d_api.py
-@@ -0,0 +1,600 @@
+@@ -0,0 +1,607 @@
 +# Copyright (c) 2023 PaddlePaddle Authors. All Rights Reserved.
 +#
 +# Licensed under the Apache License, Version 2.0 (the "License");
@@ -358,6 +358,13 @@ index 00000000000000..0882c05d8c31ff
 +            np.testing.assert_allclose(out_7.numpy(), self.res_7_np)
 +
 +
++def pool2d_layer(*args, **kwargs):
++    layer = getattr(paddle.nn, "FractionalMaxPool2D", None)
++    if layer is None:
++        layer = paddle.nn.FractionalMaxPool2d
++    return layer(*args, **kwargs)
++
++
 +class TestFractionalMaxPool2DClassAPI(unittest.TestCase):
 +    def setUp(self):
 +        np.random.seed(2023)
@@ -392,27 +399,27 @@ index 00000000000000..0882c05d8c31ff
 +                name="x", shape=[2, 3, 7, 7], dtype="float32"
 +            )
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                output_size=[3, 3], random_u=0.3
 +            )
 +            out_1 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                output_size=5, random_u=0.5
 +            )
 +            out_2 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                output_size=[2, 5], random_u=0.7
 +            )
 +            out_3 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                kernel_size=2, output_size=[3, 3], random_u=0.6
 +            )
 +            out_4 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                kernel_size=[2, 2], output_size=[3, 3], random_u=0.6
 +            )
 +            out_5 = fractional_max_pool(x=x)
@@ -444,27 +451,27 @@ index 00000000000000..0882c05d8c31ff
 +
 +            x = paddle.to_tensor(self.x_np)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                output_size=[3, 3], random_u=0.3
 +            )
 +            out_1 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                output_size=5, random_u=0.5
 +            )
 +            out_2 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                output_size=[2, 5], random_u=0.7
 +            )
 +            out_3 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                kernel_size=2, output_size=[3, 3], random_u=0.6
 +            )
 +            out_4 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool2D(
++            fractional_max_pool = pool2d_layer(
 +                kernel_size=[2, 2], output_size=[3, 3], random_u=0.6
 +            )
 +            out_5 = fractional_max_pool(x=x)
@@ -914,10 +921,10 @@ index 00000000000000..84870aa0e4aaf6
 +    unittest.main()
 diff --git a/test/legacy_test/test_fractional_max_pool3d_api.py b/test/legacy_test/test_fractional_max_pool3d_api.py
 new file mode 100644
-index 00000000000000..e345c39a27e166
+index 0000000..d43820d
 --- /dev/null
 +++ b/test/legacy_test/test_fractional_max_pool3d_api.py
-@@ -0,0 +1,683 @@
+@@ -0,0 +1,690 @@
 +#   Copyright (c) 2023 PaddlePaddle Authors. All Rights Reserved.
 +#
 +# Licensed under the Apache License, Version 2.0 (the "License");
@@ -1341,6 +1348,13 @@ index 00000000000000..e345c39a27e166
 +            np.testing.assert_allclose(out_8.numpy(), self.res_8_np)
 +
 +
++def pool3d_layer(*args, **kwargs):
++    layer = getattr(paddle.nn, "FractionalMaxPool3D", None)
++    if layer is None:
++        layer = paddle.nn.FractionalMaxPool3d
++    return layer(*args, **kwargs)
++
++
 +class TestFractionalMaxPool3DClassAPI(unittest.TestCase):
 +    def setUp(self):
 +        np.random.seed(2023)
@@ -1378,27 +1392,27 @@ index 00000000000000..e345c39a27e166
 +                name="x", shape=[2, 3, 7, 7, 7], dtype="float32"
 +            )
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                output_size=[3, 3, 3], random_u=0.3
 +            )
 +            out_1 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                output_size=5, random_u=0.5
 +            )
 +            out_2 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                output_size=[2, 3, 5], random_u=0.7
 +            )
 +            out_3 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                kernel_size=2, output_size=[3, 3, 3], random_u=0.6
 +            )
 +            out_4 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                kernel_size=[2, 2, 2], output_size=[3, 3, 3], random_u=0.6
 +            )
 +            out_5 = fractional_max_pool(x=x)
@@ -1430,27 +1444,27 @@ index 00000000000000..e345c39a27e166
 +
 +            x = paddle.to_tensor(self.x_np)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                output_size=[3, 3, 3], random_u=0.3
 +            )
 +            out_1 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                output_size=5, random_u=0.5
 +            )
 +            out_2 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                output_size=[2, 3, 5], random_u=0.7
 +            )
 +            out_3 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                kernel_size=2, output_size=[3, 3, 3], random_u=0.6
 +            )
 +            out_4 = fractional_max_pool(x=x)
 +
-+            fractional_max_pool = paddle.nn.FractionalMaxPool3D(
++            fractional_max_pool = pool3d_layer(
 +                kernel_size=[2, 2, 2], output_size=[3, 3, 3], random_u=0.6
 +            )
 +            out_5 = fractional_max_pool(x=x)

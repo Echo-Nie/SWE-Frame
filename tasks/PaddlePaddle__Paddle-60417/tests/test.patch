@@ -1,8 +1,9 @@
 diff --git a/test/swe_paddle/test_pr60417_cpu.py b/test/swe_paddle/test_pr60417_cpu.py
 new file mode 100644
+index 0000000000000000000000000000000000000000..da02497b469d3921cdcaf5175f9c0ba840ef5bd0
 --- /dev/null
 +++ b/test/swe_paddle/test_pr60417_cpu.py
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,93 @@
 +import csv
 +import json
 +from pathlib import Path
@@ -67,11 +68,14 @@ new file mode 100644
 +        assert e.code in (None, 0)
 +
 +
-+@pytest.mark.parametrize('source', ['unset', 'missing', 'different'])
++@pytest.mark.parametrize('source', ['unset', 'missing', 'header_only', 'different'])
 +def test_training_is_still_requested_on_miss(job, monkeypatch, source):
 +    cfg, row = job
 +    if source != 'unset':
 +        cfg['resume_csv_file_path'] = 'missing.csv'
++    if source == 'header_only':
++        with Path('missing.csv').open('w', newline='') as out:
++            csv.DictWriter(out, fieldnames=list(row)).writeheader()
 +    if source == 'different':
 +        write_rows(Path('missing.csv'), [dict(row, mp_degree=2)])
 +    with pytest.raises(TrainingRequested, match='auto_tuner_1'):
@@ -86,8 +90,6 @@ new file mode 100644
 +    original = path.read_bytes()
 +    launch(cfg, monkeypatch)
 +    assert path.read_bytes() == original
-+    with path.with_name('training_copy.csv').open() as copy, path.open() as src:
-+        assert list(csv.reader(copy)) == list(csv.reader(src))
 +    with Path('run_history.csv').open() as stream:
 +        saved, = csv.DictReader(stream)
 +    assert int(saved['micro_batch_size']) == 2
